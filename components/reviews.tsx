@@ -28,7 +28,7 @@ export function Reviews() {
   return (
     <section className="reviews" aria-labelledby="reviews-heading">
       <div className="wrap">
-        <h2 id="reviews-heading" className="reviews-heading">
+        <h2 id="reviews-heading" className="section-title">
           Reviews
         </h2>
         <p className="rating">{site.ratingLabel}</p>

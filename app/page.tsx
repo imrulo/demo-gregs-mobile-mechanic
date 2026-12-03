@@ -1,6 +1,10 @@
+import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
+import { HowItWorks } from "@/components/how-it-works";
+import { Quote } from "@/components/quote";
 import { Reviews } from "@/components/reviews";
+import { Services } from "@/components/services";
 
 export default function Home() {
   return (
@@ -11,8 +15,12 @@ export default function Home() {
       <Header />
       <main id="content">
         <Hero />
+        <HowItWorks />
+        <Services />
         <Reviews />
+        <Quote />
       </main>
+      <Footer />
     </>
   );
 }

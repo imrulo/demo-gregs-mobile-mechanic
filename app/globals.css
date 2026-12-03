@@ -5,7 +5,7 @@
   font-family: Archivo;
   font-style: normal;
   font-weight: 600;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/archivo-latin-ext-600.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -14,7 +14,7 @@
   font-family: Archivo;
   font-style: normal;
   font-weight: 600;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/archivo-latin-600.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -23,7 +23,7 @@
   font-family: Archivo;
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/archivo-latin-ext-700.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -32,7 +32,7 @@
   font-family: Archivo;
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/archivo-latin-700.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -41,7 +41,7 @@
   font-family: "Source Sans 3";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/source-sans-3-latin-ext-400.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -50,7 +50,7 @@
   font-family: "Source Sans 3";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/source-sans-3-latin-400.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -59,7 +59,7 @@
   font-family: "Source Sans 3";
   font-style: normal;
   font-weight: 600;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/source-sans-3-latin-ext-600.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -68,7 +68,7 @@
   font-family: "Source Sans 3";
   font-style: normal;
   font-weight: 600;
-  font-display: swap;
+  font-display: optional;
   src: url("/fonts/source-sans-3-latin-600.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -80,9 +80,13 @@
   --surface: #f7f3ec;
   --ink: #211e1a;
   --muted: #4e483f;
-  --line: #8a7e6e;
+  --line: #6f6558;
   --amber: #e39b12;
   --amber-ink: #211e1a;
+  --danger: #7a1d16;
+  --footer: #211e1a;
+  --footer-ink: #f3eee6;
+  --footer-muted: #d2c4b2;
   --shadow: 0 1px 0 rgb(33 30 26 / 0.05), 0 18px 36px rgb(33 30 26 / 0.07);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --font-display: Archivo, "Source Sans 3", sans-serif;
@@ -100,12 +104,17 @@
     --line: #9a8b76;
     --amber: #f0b33a;
     --amber-ink: #1a1408;
+    --danger: #ffb4a8;
+    --footer: #0c0b0a;
+    --footer-ink: #f3eee6;
+    --footer-muted: #d2c4b2;
     --shadow: 0 1px 0 rgb(243 238 230 / 0.04), 0 18px 36px rgb(0 0 0 / 0.35);
   }
 }
 
 html {
   overflow-x: clip;
+  scroll-padding-top: 7rem;
 }
 
 body {
@@ -141,7 +150,7 @@ body {
   position: fixed;
   top: 12px;
   left: 12px;
-  z-index: 2;
+  z-index: 10;
   width: auto;
   height: auto;
   margin: 0;
@@ -160,7 +169,11 @@ body {
 }
 
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   background: var(--bg);
+  border-bottom: 6px solid var(--amber);
 }
 
 .header-bar {
@@ -195,7 +208,6 @@ body {
   box-sizing: border-box;
   padding-block: 56px 80px;
   background: var(--bg);
-  border-top: 6px solid var(--amber);
 }
 
 .hero-grid {
@@ -319,13 +331,178 @@ body {
   background: var(--bg-deep);
 }
 
-.reviews-heading {
+.section-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2rem, 4vw, 3.25rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
+}
+
+.band {
+  box-sizing: border-box;
+  padding-block: 72px 80px;
+  background: var(--bg-deep);
+}
+
+.band-plain {
+  background: var(--bg);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 32px;
+  padding: 0;
+  margin: 36px 0 0;
+  list-style: none;
+}
+
+.step-index {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-title {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.step-body {
+  margin: 8px 0 0;
+}
+
+.service-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  padding: 0;
+  margin: 28px 0 0;
+  list-style: none;
+}
+
+.service-list li {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.payments {
+  margin: 20px 0 0;
+  color: var(--muted);
+}
+
+.quote-grid {
+  max-width: 40rem;
+}
+
+.quote-lede {
+  margin-top: 16px;
+  font-size: 1.125rem;
+}
+
+.quote-form,
+.form-success {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.form-success p {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.site-footer {
+  padding-block: 48px 40px;
+  background: var(--footer);
+  color: var(--footer-ink);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 28px 32px;
+}
+
+.footer-name {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.site-footer address {
+  font-style: normal;
+}
+
+.footer-note,
+.demo-note {
+  margin: 8px 0 0;
+  color: var(--footer-muted);
+}
+
+.demo-note {
+  margin-top: 0;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+.footer-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--footer-ink);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 2px solid var(--amber);
 }
 
 .rating {
@@ -391,7 +568,8 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .button-call:hover,
-  .header-call:hover {
+  .header-call:hover,
+  .footer-call:hover {
     transform: translateY(-1px);
   }
 
@@ -424,23 +602,25 @@ body {
     display: grid;
   }
 
-  .reviews {
+  .reviews,
+  .band {
     padding-block: 48px 56px;
   }
 
-  .review-list {
+  .review-list,
+  .steps,
+  .service-list,
+  .footer-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @keyframes arrive {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
 
   to {
-    opacity: 1;
     transform: none;
   }
 }
@@ -459,6 +639,7 @@ body {
   .button:hover,
   .button:active,
   .header-call:hover,
+  .footer-call:hover,
   .review:hover {
     transform: none;
   }

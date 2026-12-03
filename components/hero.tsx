@@ -19,9 +19,9 @@ export function Hero() {
             <a className="button button-call" href={`tel:${phone.tel}`}>
               Call {phone.display}
             </a>
-            <button className="button button-quiet" type="button">
+            <a className="button button-quiet" href="#quote">
               Request a quote
-            </button>
+            </a>
           </div>
         </div>
         <aside className="ticket" aria-label="Hours and service area">
