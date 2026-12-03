@@ -1,0 +1,7 @@
+{
+  "name": "demo-gregs-mobile-mechanic",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./out"
+  }
+}
