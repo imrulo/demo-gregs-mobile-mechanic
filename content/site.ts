@@ -3,16 +3,21 @@ import { confirmed } from "./facts";
 const phone = confirmed.phone.value;
 const hours = confirmed.hours.value;
 const owner = confirmed.owner.value;
+const address = confirmed.address.value;
+const name = confirmed.name.value;
+const [wordmark, ...trade] = name.split(" ");
 
 export const site = {
-  name: confirmed.name.value,
+  name,
+  brand: { wordmark, trade: trade.join(" ") },
   title: "Greg's Mobile Mechanic | Mobile Auto Repair in Houston",
   description: `ASE Master mobile mechanic in Houston. Brakes, batteries, starters, and more — at your home or work. Call ${phone.display}.`,
   headline: "The shop comes to you.",
-  heroSub: `${owner.certification} technician with ${owner.experience}. An ${owner.degree}. Open ${hours.days}, ${hours.opens}–${hours.closes}. Call ${phone.display}.`,
+  heroLabel: `Mobile auto repair  /  ${address.city}, ${address.region}`,
+  heroSub: `An ${owner.certification} technician with ${owner.experience}, at your home or work.`,
   phone,
   hours,
-  address: confirmed.address.value,
+  address,
   serviceArea: confirmed.serviceArea.value,
   ratingLabel: confirmed.ratingLabel.value,
   owner: {
@@ -33,6 +38,8 @@ export const site = {
 } as const;
 
 export const quoteForm = {
+  heading: "Tell Greg about your car.",
+  intro: "Preview a quote request here. Your note stays on this page; call Greg to discuss the job.",
   fields: [
     { name: "name", label: "Name", required: true },
     { name: "phone", label: "Phone", required: true },

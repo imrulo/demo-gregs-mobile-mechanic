@@ -1,4 +1,5 @@
 import { site } from "@/content/site";
+import { Brand } from "./brand";
 
 export function Footer() {
   const { address, hours, phone } = site;
@@ -6,29 +7,16 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="wrap footer-grid">
-        <div>
-          <p className="footer-name">{site.name}</p>
-          <address>
-            {address.street}
-            <br />
-            {address.city}, {address.region} {address.postalCode}
-          </address>
-          <p className="footer-note">{address.listingNeighborhood}</p>
-        </div>
-        <div>
-          <p className="footer-note">
-            {hours.days}, {hours.opens}–{hours.closes}
-          </p>
-          <a className="footer-call" href={`tel:${phone.tel}`}>
-            Call {phone.display}
-          </a>
-        </div>
-        <div>
-          <p className="demo-note">Demo preview.</p>
-          <p className="footer-note">
-            This demo does not send the form to a server.
-          </p>
-        </div>
+        <Brand />
+        <address>
+          {address.street}, {address.city}, {address.region} {address.postalCode}
+          <span>{address.listingNeighborhood}</span>
+        </address>
+        <p>{hours.days}<span>{hours.opens} – {hours.closes}</span></p>
+        <a className="footer-call" href={`tel:${phone.tel}`}>Call {phone.display}</a>
+        <p className="footer-fineprint">
+          Demo preview. Form details stay on this page. Illustrative photography: Pexels and Wikimedia Commons. <a href="/photos/credits.txt">Photo credits</a>.
+        </p>
       </div>
     </footer>
   );

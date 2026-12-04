@@ -1,0 +1,19 @@
+{
+  "exportDir": "out",
+  "artifactsDir": "/opt/cursor/artifacts",
+  "viewports": [
+    { "width": 320, "height": 640 },
+    { "width": 375, "height": 812 },
+    { "width": 390, "height": 844 },
+    { "width": 414, "height": 896 },
+    { "width": 768, "height": 1024 },
+    { "width": 1440, "height": 900 }
+  ],
+  "colorSchemes": ["light", "dark"],
+  "reducedMotionWidths": [390, 1440],
+  "lighthouse": {
+    "runs": 3,
+    "minimum": { "performance": 100, "accessibility": 100, "best-practices": 100, "seo": 100 },
+    "expectedFailedSeoAudit": "is-crawlable"
+  }
+}

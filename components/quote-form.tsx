@@ -34,6 +34,10 @@ function validate(values: Values) {
   return errors;
 }
 
+function focusStatus(node: HTMLDivElement | null) {
+  node?.focus();
+}
+
 export function QuoteForm() {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<Partial<Values>>({});
@@ -43,12 +47,18 @@ export function QuoteForm() {
     event.preventDefault();
     const nextErrors = validate(values);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) setSent(true);
+    const firstInvalid = quoteForm.fields.find((field) => nextErrors[field.name]);
+    if (firstInvalid) {
+      event.currentTarget.querySelector<HTMLElement>(`#${firstInvalid.name}`)?.focus();
+    } else {
+      setValues(initialValues);
+      setSent(true);
+    }
   }
 
   if (sent) {
     return (
-      <div className="form-success" role="status">
+      <div className="form-success" role="status" tabIndex={-1} ref={focusStatus}>
         <p>{quoteForm.success}</p>
         <a className="button button-call" href={`tel:${site.phone.tel}`}>
           Call {site.phone.display}
@@ -64,7 +74,6 @@ export function QuoteForm() {
         const errorId = `${field.name}-error`;
         const shared = {
           id: field.name,
-          name: field.name,
           value: values[field.name],
           required: field.required,
           "aria-invalid": error ? true : undefined,
@@ -74,11 +83,15 @@ export function QuoteForm() {
           ) => {
             const value = event.currentTarget.value;
             setValues((current) => ({ ...current, [field.name]: value }));
+            if (error) {
+              const updatedError = validate({ ...values, [field.name]: value })[field.name];
+              setErrors((current) => ({ ...current, [field.name]: updatedError }));
+            }
           },
         };
 
         return (
-          <div className="field" key={field.name}>
+          <div className={`field field-${field.name}`} key={field.name}>
             <label htmlFor={field.name}>{field.label}</label>
             {field.name === "problem" ? (
               <textarea {...shared} rows={4} autoComplete="off" />

@@ -1,33 +1,59 @@
+import Image from "next/image";
 import { site } from "@/content/site";
+import styles from "./work-sections.module.css";
 
 const steps = [
   {
-    title: "Call",
-    body: `Call ${site.phone.display} and say what the vehicle is doing.`,
+    photo: "call",
+    title: "Call Greg.",
+    body: (
+      <>
+        Call <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a> with your
+        vehicle’s year, make and model. Tell Greg what you’re noticing.
+      </>
+    ),
   },
   {
-    title: "The shop comes to you",
-    body: `${site.serviceArea}, at your home or work.`,
+    photo: "arrival",
+    title: "Meet on site.",
+    body: `Planning a visit in the ${site.address.city} area? Confirm availability and let Greg know where the vehicle is parked.`,
   },
   {
-    title: "Posted hours",
-    body: `${site.hours.days}, ${site.hours.opens}–${site.hours.closes}.`,
+    photo: "repair",
+    title: "Repair on site.",
+    body: "Talk through what your vehicle needs and which repairs can be carried out where it’s parked.",
   },
 ] as const;
 
 export function HowItWorks() {
   return (
-    <section className="band" aria-labelledby="how-heading">
+    <section id="visit" className={`${styles.section} ${styles.visit}`} aria-labelledby="visit-heading">
       <div className="wrap">
-        <h2 id="how-heading" className="section-title">
-          How it works
-        </h2>
-        <ol className="steps">
+        <p className={`eyebrow ${styles.sectionLabel}`}>03 / The visit</p>
+        <header className={styles.sectionHead}>
+          <h2 id="visit-heading" className="section-title">How it works.</h2>
+          <dl className={styles.fact}>
+            <dt>Posted hours</dt>
+            <dd>{site.hours.days}, {site.hours.opens}–{site.hours.closes}</dd>
+          </dl>
+        </header>
+        <ol className={styles.steps} role="list">
           {steps.map((step, index) => (
-            <li key={step.title}>
-              <p className="step-index">{index + 1}</p>
-              <h3 className="step-title">{step.title}</h3>
-              <p className="step-body">{step.body}</p>
+            <li key={step.photo}>
+              <div className={styles.photo}>
+                <Image
+                  src={`/photos/${step.photo}.webp`}
+                  alt=""
+                  width={720}
+                  height={480}
+                  loading="lazy"
+                />
+                <span aria-hidden="true" className={styles.plate}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+              </div>
+              <h3 className={styles.stepTitle}>{step.title}</h3>
+              <p className={styles.stepBody}>{step.body}</p>
             </li>
           ))}
         </ol>

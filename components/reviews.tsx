@@ -1,55 +1,50 @@
 import { site } from "@/content/site";
+import styles from "./work-sections.module.css";
 
-const months = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
 
-function formatDate(iso: string) {
-  const [year, month, day] = iso.split("-");
-  const monthIndex = Number(month) - 1;
-  if (!year || !day || monthIndex < 0 || monthIndex > 11) {
-    return iso;
-  }
-  return `${months[monthIndex]} ${Number(day)}, ${year}`;
+function Review({ review }: { review: (typeof site.reviews)[number] }) {
+  return (
+    <figure className={styles.review}>
+      <blockquote cite={review.url}>
+        <p>“{review.quote}”</p>
+      </blockquote>
+      <figcaption className={styles.attribution}>
+        <span className={styles.reviewer}>{review.attribution}</span>
+        <span className={styles.source}>
+          <a href={review.url}>{review.origin}</a>
+          <span aria-hidden="true"> · </span>
+          <time dateTime={review.date}>{dateFormat.format(new Date(review.date))}</time>
+        </span>
+      </figcaption>
+    </figure>
+  );
 }
 
 export function Reviews() {
+  const [lead, ...others] = site.reviews;
+  const [score, ...platform] = site.ratingLabel.split(" ");
+
   return (
-    <section className="reviews" aria-labelledby="reviews-heading">
+    <section id="reviews" className={`${styles.section} ${styles.proof}`} aria-labelledby="reviews-heading">
       <div className="wrap">
-        <h2 id="reviews-heading" className="section-title">
-          Reviews
-        </h2>
-        <p className="rating">{site.ratingLabel}</p>
-        <ul className="review-list">
-          {site.reviews.map((review) => (
+        <p className={`eyebrow ${styles.sectionLabel}`}>01 / Customer notes</p>
+        <div className={styles.proofLead}>
+          <h2 id="reviews-heading" className={styles.rating}>
+            <span className={styles.score}>{score}</span>{" "}
+            <span className={styles.platform}>{platform.join(" ")}</span>
+          </h2>
+          {lead && <Review review={lead} />}
+        </div>
+        <ul className={styles.moreReviews} role="list">
+          {others.map((review) => (
             <li key={review.attribution}>
-              <figure className="review">
-                <blockquote>
-                  <p>{review.quote}</p>
-                </blockquote>
-                <figcaption>
-                  <span className="who">{review.attribution}</span>
-                  <span className="meta">
-                    Google review
-                    {" · "}
-                    <a href={review.url}>MechanicRank</a>
-                    {" · "}
-                    <time dateTime={review.date}>{formatDate(review.date)}</time>
-                  </span>
-                </figcaption>
-              </figure>
+              <Review review={review} />
             </li>
           ))}
         </ul>

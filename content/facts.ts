@@ -107,7 +107,7 @@ export const confirmed = {
       "auto HVAC repair",
       "auto light repair",
       "pre-purchase inspection",
-    ],
+    ] as const,
     "MechanicRank and Yelp",
     researchedOn,
     mechanicRankUrl,
