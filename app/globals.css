@@ -125,13 +125,13 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
 @media (max-width: 49rem) {
   .header-nav { display: none; }
   .header-bar { min-height: 3.85rem; }
-  .hero-grid { min-height: clamp(36rem, calc(90svh - 3.85rem), 47rem); padding-block: 5rem 8.5rem; }
+  .hero-grid { min-height: calc(100svh - 3.85rem - 1px); padding-block: 5rem 8.5rem; }
   .hero-title { font-size: clamp(4rem, 12vw, 5.75rem); }
   .ticket { inset-inline: 0 auto; bottom: 1.6rem; }
 }
 @media (max-width: 40rem) {
   .hero::after { background: linear-gradient(0deg, rgb(16 19 14 / .97) 0%, rgb(16 19 14 / .79) 48%, rgb(16 19 14 / .2) 85%, rgb(16 19 14 / .06)); }
-  .hero-grid { align-content: end; padding-block: clamp(10rem, 29svh, 15rem) 1.2rem; min-height: calc(100svh - 3.85rem - 1px); }
+  .hero-grid { align-content: end; padding-block: clamp(10rem, 29svh, 15rem) 1.2rem; }
   .hero-label { font-size: .67rem; }
   .hero-title { margin-block: 1rem; font-size: clamp(3.55rem, 13vw, 5rem); }
   .lede { max-width: 31ch; font-size: 1.1rem; }

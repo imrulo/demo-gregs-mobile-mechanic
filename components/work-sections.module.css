@@ -73,11 +73,12 @@
   margin: 0;
 }
 
-.score {
-  display: block;
-  font: 700 clamp(5.5rem, 10vw, 10rem)/0.82 var(--font-display);
+.rating {
+  font: 700 clamp(3.55rem, 8.3vw, 7.6rem)/0.87 var(--font-display);
   letter-spacing: -0.07em;
 }
+
+.score { display: block; }
 
 .platform {
   display: inline-flex;
