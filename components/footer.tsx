@@ -15,7 +15,7 @@ export function Footer() {
         <p>{hours.days}<span>{hours.opens} – {hours.closes}</span></p>
         <a className="footer-call" href={`tel:${phone.tel}`}>Call {phone.display}</a>
         <p className="footer-fineprint">
-          Demo preview. Form details stay on this page. Illustrative photography: <a href="/photo-credits.txt">photo credits</a>.
+          Demo preview. Form details stay on this page. Illustrative photography: Pexels and Wikimedia Commons. <a href="/photos/credits.txt">Photo credits</a>.
         </p>
       </div>
     </footer>
