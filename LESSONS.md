@@ -1,0 +1,34 @@
+# Checking the static demo
+
+Run from the repository root with Node 22.19+ (Node 22 LTS recommended).
+
+```sh
+npm ci
+npx playwright install --no-shell chromium
+node scripts/check-all.mjs
+```
+
+`npm run check` is equivalent. The command stops at the first failing layer: ESLint → Next route types and TypeScript → fresh static build → Node export tests → Playwright → mobile Lighthouse. It does not start Next dev, call Wrangler, deploy, or contact the mechanic. On Linux, if Chrome reports missing OS libraries, use `npx playwright install --with-deps --no-shell chromium` during machine setup.
+
+The browser and Lighthouse use the same executable. Playwright's pinned Chromium is preferred; a conventional system Chrome on Linux is a fallback. Set `CHROME_PATH` to select an installed executable explicitly. Compare scores using the same browser version (reported at run time), lockfile and machine, without other CPU-intensive jobs running.
+
+## Recheck one layer
+`npm test`, `npm run check:browser` and `npm run check:lighthouse` **read the existing `out/`**; run `npm run build` first if the UI or public assets changed. `npm run lint` and `npm run typecheck` do not require a static export.
+
+- The export tests parse the HTML, not React's embedded state. They compare the service entries, review text and attribution, phone links, hours and credentials to `content/facts.ts`. The expected service count comes from the actual confirmed list. They also check the robots meta and exported `_headers`, the home/404 responses, internal links and fragment destinations.
+- Playwright uses isolated browser contexts at 320, 375, 390, 414, 768 and 1440 px, in both color schemes. It also checks reduced motion at 390 and 1440 px. It decodes even lazy photos, checks viewport overflow and the sticky call after scrolling, and follows desktop navigation. Empty, invalid-phone and valid submissions exercise the actual controls. Form traffic is blocked and recorded from first interaction through leaving the page; any observed request fails the test, including same-origin delivery.
+- A loopback-only server snapshots `out/`, applies its header rules, and serves the real `404.html` with a 404 status for missing paths. Text assets are precompressed, using Brotli or gzip according to the request. This measures a static export rather than development code or per-request compression time; it does not simulate CDN latency.
+- Mobile Lighthouse uses its pinned mobile profile and simulated throttling. The median of three fresh performance runs must be 100. Accessibility and Best Practices must be 100 on every run. SEO must pass every applicable scored audit **except** `is-crawlable`, which must fail because of the intentional `noindex`. The raw SEO category score is retained, never rewritten to 100. Inspect the JSON for individual audit IDs and details.
+
+## Evidence
+The default evidence root is `/opt/cursor/artifacts`; override it with a writable directory on other machines:
+
+```sh
+ARTIFACT_DIR="$PWD/coverage/verification" node scripts/check-all.mjs
+```
+
+`browser/` contains full-page PNGs named by width, scheme and motion setting, plus form confirmations and a viewport image on a journey failure. `lighthouse/mobile-{1,2,3}.json` contains the unmodified reports. Use a fresh artifact directory to preserve an earlier run. The matrix and score thresholds live in `checks.config.json`.
+
+## Regressions covered
+- The header number wrapped on the narrowest phones even though the page had no horizontal overflow. The browser check measures the number's rendered line count at every width, including 320 px.
+- A link to photo credits can survive a redesign while the credits file disappears from the export. The link test follows the exported homepage’s same-origin destinations and requires a successful response.
