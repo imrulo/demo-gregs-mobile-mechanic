@@ -157,6 +157,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
   .hero-label::before { width: 1.4rem; }
 }
 @container masthead (width < 20rem) {
+  .header-bar { --gutter: 4vw; }
   .header-bar .brand { min-width: 44px; justify-content: center; }
   .header-bar .brand-type, .call-header svg { display: none; }
   .call-header { white-space: normal; }
