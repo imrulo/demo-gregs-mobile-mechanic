@@ -33,12 +33,12 @@ export function Reviews() {
   return (
     <section id="reviews" className={`${styles.section} ${styles.proof}`} aria-labelledby="reviews-heading">
       <div className="wrap">
-        <h2 id="reviews-heading" className={`eyebrow ${styles.sectionLabel}`}>01 / Customer notes</h2>
+        <p className={`eyebrow ${styles.sectionLabel}`}>01 / Customer notes</p>
         <div className={styles.proofLead}>
-          <p className={styles.rating}>
+          <h2 id="reviews-heading" className={styles.rating}>
             <span className={styles.score}>{score}</span>{" "}
             <span className={styles.platform}>{platform.join(" ")}</span>
-          </p>
+          </h2>
           {lead && <Review review={lead} />}
         </div>
         <ul className={styles.moreReviews} role="list">

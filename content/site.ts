@@ -39,7 +39,7 @@ export const site = {
 
 export const quoteForm = {
   heading: "Tell Greg about your car.",
-  intro: "Try the form with sample details. This demo keeps the note on this page.",
+  intro: "Preview a quote request here. Your note stays on this page; call Greg to discuss the job.",
   fields: [
     { name: "name", label: "Name", required: true },
     { name: "phone", label: "Phone", required: true },

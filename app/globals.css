@@ -82,7 +82,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
 }
 .call-link svg { width: 1.05em; height: 1.05em; flex: none; }
 .call-primary, .button-call { background: var(--amber); color: var(--amber-ink); }
-.call-header { min-height: 44px; padding: .55rem .95rem; font-size: .94rem; box-shadow: inset 0 0 0 1px var(--control-line); }
+.call-header { min-height: 44px; padding: .55rem .95rem; font-size: .94rem; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--control-line); }
 .call-header:hover { background: var(--ink); color: var(--bg); }
 
 .hero {
@@ -131,7 +131,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
 }
 @media (max-width: 40rem) {
   .hero::after { background: linear-gradient(0deg, rgb(16 19 14 / .97) 0%, rgb(16 19 14 / .79) 48%, rgb(16 19 14 / .2) 85%, rgb(16 19 14 / .06)); }
-  .hero-grid { align-content: end; padding-block: clamp(10rem, 29svh, 15rem) 1.2rem; min-height: min(48rem, calc(100svh - 3.85rem)); }
+  .hero-grid { align-content: end; padding-block: clamp(10rem, 29svh, 15rem) 1.2rem; min-height: calc(100svh - 3.85rem - 1px); }
   .hero-label { font-size: .67rem; }
   .hero-title { margin-block: 1rem; font-size: clamp(3.55rem, 13vw, 5rem); }
   .lede { max-width: 31ch; font-size: 1.1rem; }
@@ -149,6 +149,12 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
   .hero-copy { animation: arrive .4s var(--ease-out); }
   .call-link, .button { transition: background-color .18s, transform .18s var(--ease-out); }
   @keyframes arrive { from { transform: translateY(6px); } to { transform: none; } }
+}
+@media (max-width: 22rem) {
+  .header-bar { gap: .35rem; }
+  .brand { gap: .35rem; }
+  .hero-label { letter-spacing: .09em; gap: .6rem; }
+  .hero-label::before { width: 1.4rem; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .call-primary:hover, .button-call:hover { transform: translateY(-2px); background: #ffd17a; }

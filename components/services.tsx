@@ -21,7 +21,7 @@ export function Services() {
       <div className="wrap">
         <p className={`eyebrow ${styles.sectionLabel}`}>02 / Service index</p>
         <header className={styles.sectionHead}>
-          <h2 id="services-heading" className="section-title">What we work on.</h2>
+          <h2 id="services-heading" className="section-title">Repairs &amp; maintenance.</h2>
           <dl className={styles.fact}>
             <dt>Payments accepted</dt>
             <dd>{site.payments.join(" and ")}</dd>
