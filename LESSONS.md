@@ -31,4 +31,5 @@ ARTIFACT_DIR="$PWD/coverage/verification" node scripts/check-all.mjs
 
 ## Regressions covered
 - The header number wrapped on the narrowest phones even though the page had no horizontal overflow. The browser check measures the number's rendered line count at every width, including 320 px.
+- A one-line check at the default font size missed the sticky phone link going offscreen with larger text. Playwright also checks the number and tap target after scrolling at 125%, 150% and 200% browser font sizes on all four phone widths.
 - A link to photo credits can survive a redesign while the credits file disappears from the export. The link test follows the exported homepage’s same-origin destinations and requires a successful response.

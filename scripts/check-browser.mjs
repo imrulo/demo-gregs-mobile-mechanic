@@ -77,6 +77,40 @@ async function stickyCall(page) {
   }
 }
 
+async function enlargedHeader() {
+  const page = await browser.newPage({ isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  try {
+    const client = await page.context().newCDPSession(page);
+    for (const viewport of config.viewports.filter(v => v.width <= 414)) {
+      await page.setViewportSize(viewport);
+      for (const standard of [20, 24, 32]) {
+        await client.send("Page.setFontSizes", { fontSizes: { standard } });
+        await page.goto(server.origin);
+        await page.evaluate(() => document.fonts.ready);
+        await stickyCall(page);
+        const label = `${viewport.width}px, ${standard}px default font`;
+        const header = page.locator("header.site-header");
+        const call = header.locator(`a[href="${tel}"]`);
+        assert.equal(await call.innerText(), confirmed.phone.value.display);
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize), `${standard}px`);
+        const bounds = await call.evaluate(el => {
+          const text = document.createRange();
+          text.selectNodeContents(el.querySelector("span"));
+          const rects = [el.getBoundingClientRect(), ...text.getClientRects()];
+          return { left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)) };
+        });
+        const brand = await header.locator(".brand").boundingBox();
+        assert.ok(brand && brand.x >= 0 && brand.x + brand.width <= bounds.left, `header links overlap: ${label}`);
+        assert.ok(bounds.right <= viewport.width + 1, `header call ends at ${bounds.right}px: ${label}`);
+        if (viewport.width === 320 && standard === 32) await header.screenshot({ path: join(dir, "320-header-text-200.png") });
+      }
+    }
+    console.log("PASS header reflow at 125%, 150% and 200% browser font sizes");
+  } finally {
+    await page.close();
+  }
+}
+
 async function navigation(page) {
   const links = page.locator("header nav a[href^='#']:visible");
   const n = await links.count();
@@ -197,6 +231,7 @@ try {
   assert.equal((await probe.goto(server.origin)).status(), 200);
   assert.ok(await probe.getByRole("heading", { level: 1 }).isVisible());
   await probe.close();
+  await enlargedHeader();
   for (const viewport of config.viewports) {
     const palettes = {};
     for (const color of config.colorSchemes) {
