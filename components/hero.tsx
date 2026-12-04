@@ -1,41 +1,42 @@
 import { site } from "@/content/site";
+import Image from "next/image";
+import { CallLink } from "./call-link";
 
 export function Hero() {
-  const { phone, hours, address, serviceArea, owner } = site;
+  const { hours, address } = site;
 
   return (
     <section className="hero" aria-labelledby="hero-heading">
+      <picture className="hero-visual">
+        <source media="(max-width: 640px)" srcSet="/photos/hero-640.webp" />
+        <source media="(max-width: 1280px)" srcSet="/photos/hero-1280.webp" />
+        <Image src="/photos/hero-1920.webp" alt="" width={1920} height={1080} fetchPriority="high" loading="eager" />
+      </picture>
       <div className="wrap hero-grid">
-        <div>
-          <p className="kicker">Mobile auto repair in Houston</p>
+        <div className="hero-copy">
+          <p className="eyebrow hero-label">{site.heroLabel}</p>
           <h1 id="hero-heading" className="hero-title">
-            {site.headline}
+            {site.headline.replace(/\.$/, "")}
+            {site.headline.endsWith(".") && <span className="end-stop">.</span>}
           </h1>
-          <p className="lede">
-            {owner.certification} technician with {owner.experience} and an{" "}
-            {owner.degree}.
-          </p>
+          <p className="lede">{site.heroSub}</p>
           <div className="actions">
-            <a className="button button-call" href={`tel:${phone.tel}`}>
-              Call {phone.display}
-            </a>
-            <a className="button button-quiet" href="#quote">
-              Request a quote
+            <CallLink />
+            <a className="text-link" href="#quote">
+              Request a quote <span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
-        <aside className="ticket" aria-label="Hours and service area">
-          <p className="ticket-label">Hours</p>
-          <p className="ticket-value">{hours.days}</p>
-          <p className="ticket-value">
-            {hours.opens}–{hours.closes}
-          </p>
-          <p className="ticket-label">Service area</p>
-          <p className="ticket-value">{serviceArea}</p>
-          <p className="ticket-note">
-            Listing neighborhood: {address.listingNeighborhood}
-          </p>
-        </aside>
+        <dl className="ticket" aria-label="Hours and service area">
+          <div>
+            <dt>Service area</dt>
+            <dd>{address.city}, {address.region}</dd>
+          </div>
+          <div>
+            <dt>{hours.days}</dt>
+            <dd>{hours.opens} – {hours.closes}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   );
