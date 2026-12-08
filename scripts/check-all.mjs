@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const steps = [
+  ["November Next lockfile check", npm, ["run", "check:next"]],
   ["Lint", npm, ["run", "lint"]],
   ["TypeScript", npm, ["run", "typecheck"]],
   ["Fresh static export", npm, ["run", "build"]],

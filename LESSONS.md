@@ -8,7 +8,9 @@ npx playwright install --no-shell chromium
 node scripts/check-all.mjs
 ```
 
-`npm run check` is equivalent. The command stops at the first failing layer: ESLint → Next route types and TypeScript → fresh static build → Node export tests → Playwright → mobile Lighthouse. It does not start Next dev, call Wrangler, deploy, or contact the mechanic. On Linux, if Chrome reports missing OS libraries, use `npx playwright install --with-deps --no-shell chromium` during machine setup.
+`npm run check` is equivalent. The command stops at the first failing layer: November Next lockfile check → ESLint → Next route types and TypeScript → fresh static build → Node export tests → Playwright → mobile Lighthouse. It does not start Next dev, call Wrangler, deploy, or contact the mechanic. On Linux, if Chrome reports missing OS libraries, use `npx playwright install --with-deps --no-shell chromium` during machine setup.
+
+`npm run check:next` checks every resolved copy of Next in `package-lock.json`, including nested copies. `npm run build` runs the same check before starting Next. Both require dev dependencies at build time (`npm ci --include=dev`). The guard is installed from `tools/next-lock-check-0.1.0.tgz` (SHA-256 `51359ac425884a3b5fc0536188a83e1a36895f556fd6d16ea2a19cd19cba4526`) and runs offline. A pass applies only to this lockfile and the November advisory; it does not cover the December advisory or verify the deployed version.
 
 The browser and Lighthouse use the same executable. Playwright's pinned Chromium is preferred; a conventional system Chrome on Linux is a fallback. Set `CHROME_PATH` to select an installed executable explicitly. Compare scores using the same browser version (reported at run time), lockfile and machine, without other CPU-intensive jobs running.
 
