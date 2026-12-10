@@ -89,9 +89,19 @@ function isDetour(content: string, pending: Step | null): boolean {
   return HOURS.test(content);
 }
 
+const PLACE = /\b(parked|driveway|garage|at home|at work|warehouse|estacionad\p{L}*|en la casa|en el trabajo|frente a la casa|estacionamiento)\b/iu;
+const EXPLICIT_NAME = /(?:my name is|me llamo|soy)\s+([\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*){0,3})/iu;
+
+function explicitName(content: string): boolean {
+  const match = EXPLICIT_NAME.exec(content);
+  return Boolean(match?.[1] && !SYMPTOM.test(match[1]));
+}
+
 function acceptsAnswer(step: Step, content: string): boolean {
   if (isDetour(content, step)) return false;
-  if (step === "name") return !SYMPTOM.test(content) && !content.includes("?") && content.split(/\s+/).length <= 4;
+  if (step === "name") {
+    return explicitName(content) || (!SYMPTOM.test(content) && !content.includes("?") && content.split(/\s+/).length <= 6);
+  }
   if (step === "phone") return PHONE.test(content);
   if (step === "vehicle") return VEHICLE.test(content);
   return true;
@@ -108,6 +118,8 @@ function filledSlots(messages: ChatMessage[]): Set<Step> {
     if (PHONE.test(message.content)) done.add("phone");
     if (VEHICLE.test(message.content)) done.add("vehicle");
     if (SYMPTOM.test(message.content) && !OFF.test(message.content)) done.add("problem");
+    if (PLACE.test(message.content)) done.add("place");
+    if (explicitName(message.content)) done.add("name");
     if (pending && acceptsAnswer(pending, message.content)) done.add(pending);
     pending = null;
   }

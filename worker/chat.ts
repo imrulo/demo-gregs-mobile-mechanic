@@ -84,6 +84,16 @@ function neuronsFrom(headers: Headers): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+function logChat(reason: string, detail: Record<string, string | number | boolean>): void {
+  console.error(JSON.stringify({ source: "chat", reason, ...detail }));
+}
+
+function countedNeurons(raw: string): number | null {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) return null;
+  return Math.ceil(value);
+}
+
 async function readModel(result: unknown): Promise<{ text: string; neurons: number }> {
   if (result instanceof Response) {
     const neurons = neuronsFrom(result.headers);
@@ -112,25 +122,30 @@ async function storedNeurons(env: ChatEnv, key: string): Promise<number | null> 
   try {
     const raw = await env.USAGE.get(key);
     if (raw === null) return 0;
-    const value = Number(raw);
-    if (!Number.isInteger(value) || value < 0) return null;
+    const value = countedNeurons(raw);
+    if (value === null) {
+      logChat("neuron-counter", { raw });
+      return null;
+    }
     return value;
-  } catch {
+  } catch (error) {
+    logChat("neuron-read", { message: error instanceof Error ? error.message : "unknown" });
     return null;
   }
 }
 
 async function rememberNeurons(env: ChatEnv, key: string, used: number, spent: number): Promise<void> {
   try {
-    await env.USAGE.put(key, String(used + spent));
-  } catch {
-    // The reply can still be shown. The next request fails closed if the counter cannot be read.
+    await env.USAGE.put(key, String(Math.ceil(used + spent)));
+  } catch (error) {
+    logChat("neuron-write", { message: error instanceof Error ? error.message : "unknown" });
   }
 }
 
 async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: number, key: string, used: number): Promise<{ text: string; neurons: number } | null> {
   let settled = false;
-  const run = env.AI.run(activeModel, {
+  const model = activeModel;
+  const run = env.AI.run(model, {
     messages: [{ role: "system", content: systemPrompt() }, ...messages],
     max_tokens: 180,
     temperature: 0.2,
@@ -140,8 +155,9 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
       settled = true;
       return readModel(result);
     },
-    () => {
+    (error: unknown) => {
       settled = true;
+      logChat("ai-run", { model, message: error instanceof Error ? error.message : "unknown" });
       return null;
     },
   );
@@ -152,6 +168,7 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
   const outcome = await Promise.race([run, timeout]);
   if (timer) clearTimeout(timer);
   if (!settled) {
+    logChat("ai-timeout", { model, timeoutMs });
     if (activeModel === PRIMARY_MODEL) activeModel = FAST_MODEL;
     await rememberNeurons(env, key, used, 50);
     void run.then(() => undefined, () => undefined);
@@ -159,7 +176,10 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
   }
   if (!outcome) return null;
   const text = acceptModelReply(outcome.text);
-  if (!text) return null;
+  if (!text) {
+    logChat("ai-reply", { model, empty: outcome.text.trim().length === 0 });
+    return null;
+  }
   await rememberNeurons(env, key, used, outcome.neurons > 0 ? outcome.neurons : 40);
   return { text, neurons: outcome.neurons };
 }
@@ -197,6 +217,7 @@ export async function handleChat(request: Request, env: ChatEnv, options: ChatOp
   const key = dayKey(now);
   const used = await storedNeurons(env, key);
   if (used === null || used >= NEURON_STOP_BEFORE) {
+    if (used !== null) logChat("neuron-cap", { used });
     return replyResponse(scriptedReply(parsed), "script", count, secure);
   }
   const model = await modelReply(env, parsed, options.timeoutMs ?? MODEL_TIMEOUT_MS, key, used);

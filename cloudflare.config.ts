@@ -19,5 +19,9 @@ export default defineConfig({
       AI: bindings.ai(),
       USAGE: bindings.kv(),
     },
+    observability: {
+      enabled: true,
+      logs: { enabled: true, invocationLogs: true },
+    },
   },
 });
