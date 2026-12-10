@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, after, test } from "node:test";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "parse5";
 import { confirmed } from "../content/facts.ts";
@@ -136,6 +136,12 @@ test("review text, attribution, citation and date come from the same confirmed r
     assert.equal(norm(quote), norm(review.value.quote));
     assert.ok(all(figure, "a").some(el => attr(el, "href") === review.url));
     assert.ok(all(figure, "time").some(el => attr(el, "datetime") === review.date));
+  }
+});
+
+test("wrangler.jsonc cannot publish an assets-only Worker", async () => {
+  for (const name of ["wrangler.jsonc", "wrangler.json", "wrangler.toml"]) {
+    await assert.rejects(access(name), { code: "ENOENT" });
   }
 });
 
