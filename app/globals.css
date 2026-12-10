@@ -236,15 +236,9 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
   width: min(28rem, calc(100% - 1.5rem));
   pointer-events: none;
 }
-.demo-chat-note, .demo-chat-open, .demo-chat-panel, .demo-chat-panel :is(button, textarea) { pointer-events: auto; }
+.demo-chat-open, .demo-chat-panel, .demo-chat-panel :is(button, textarea, a) { pointer-events: auto; }
 .demo-chat-note {
-  margin: 0;
-  padding: .75rem .85rem;
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  font-size: .95rem;
-  line-height: 1.35;
+  display: none;
 }
 .demo-chat-panel {
   position: fixed;

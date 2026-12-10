@@ -149,7 +149,7 @@ The neuron counter stores only an integer and stops the model at 9,000. A conver
 
 **Visitor:** Can you come today?
 
-**Demo (script):** Greg confirms the price, the time, and whether he can come out by phone: (713) 321-8218. What is your name?
+**Demo (script):** Greg confirms same-day availability by phone at (713) 321-8218. What is your name?
 
 **Visitor:** The engine will not start.
 

@@ -1,8 +1,10 @@
 import {
-  acceptModelReply,
   type ChatMessage,
+  capReply,
   CONVERSATION_LIMIT,
   FAST_MODEL,
+  guardModelReply,
+  limitReply,
   MESSAGE_LIMIT,
   MODEL_TIMEOUT_MS,
   NEURON_LIMIT,
@@ -59,10 +61,15 @@ function conversationId(cookie: string | null): string | null {
   return value && /^[a-f0-9]{16}$/.test(value) ? value : null;
 }
 
+function visitorId(cookie: string | null): string | null {
+  const value = cookiePair(cookie, "gmm_v");
+  return value && /^[a-f0-9]{16}$/.test(value) ? value : null;
+}
+
 function parseMessages(value: unknown): ChatMessage[] | null {
   if (!value || typeof value !== "object" || !("messages" in value)) return null;
   const messages = (value as { messages?: unknown }).messages;
-  if (!Array.isArray(messages) || messages.length === 0 || messages.length > (MESSAGE_LIMIT + 1) * 2) return null;
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 80) return null;
   const parsed: ChatMessage[] = [];
   for (const entry of messages) {
     if (!entry || typeof entry !== "object") return null;
@@ -120,6 +127,7 @@ function replyResponse(
   count: number,
   secure: boolean,
   conversation: string | null,
+  visitor: string,
   status = 200,
 ): Response {
   const headers = new Headers(ROBOTS);
@@ -127,6 +135,7 @@ function replyResponse(
   headers.set("x-demo-source", source);
   const suffix = `; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400${secure ? "; Secure" : ""}`;
   headers.append("set-cookie", `gmm_n=${count}${suffix}`);
+  headers.append("set-cookie", `gmm_v=${visitor}${suffix}`);
   if (conversation) headers.append("set-cookie", `gmm_c=${conversation}${suffix}`);
   return new Response(JSON.stringify({ reply }), { status, headers });
 }
@@ -168,7 +177,7 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
   let settled = false;
   const model = activeModel;
   const run = env.AI.run(model, {
-    messages: [{ role: "system", content: systemPrompt() }, ...messages],
+    messages: [{ role: "system", content: systemPrompt(messages) }, ...messages],
     max_tokens: 180,
     temperature: 0.2,
     chat_template_kwargs: { enable_thinking: false },
@@ -196,7 +205,7 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
     return null;
   }
   if (!outcome) return null;
-  const text = acceptModelReply(outcome.text);
+  const text = guardModelReply(messages, outcome.text);
   if (!text) {
     logChat("ai-reply", { model, empty: outcome.text.trim().length === 0 });
     return null;
@@ -205,8 +214,8 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
   return { text, neurons: outcome.neurons };
 }
 
-async function visitorKey(ip: string, day: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}\n${ip}`));
+async function visitorKey(label: string, day: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}\n${label}`));
   const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return `conv:${day}:${hex.slice(0, 16)}`;
 }
@@ -246,44 +255,50 @@ export async function handleChat(request: Request, env: ChatEnv, options: ChatOp
   const starting = users === 1 || !existingId;
   let conversation: string | null = starting ? null : existingId;
   const count = starting ? users : Math.max(messageCount(cookie) + 1, users);
+  const visitor = visitorId(cookie) ?? newConversationId();
+  const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
 
   if (starting) {
-    const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
     if (!ip) {
       logChat("visitor-ip", { missing: true });
-      return replyResponse(scriptedReply(parsed), "script", count, secure, null);
+      return replyResponse(scriptedReply(parsed), "script", count, secure, null, visitor);
     }
-    const key = await visitorKey(ip, day);
-    const started = await storedNeurons(env, key);
-    if (started === null || started >= CONVERSATION_LIMIT) {
-      if (started !== null && started >= CONVERSATION_LIMIT) logChat("conversation-cap", { used: started });
-      return replyResponse(scriptedReply(parsed), "script", count, secure, null);
+    const keys = [await visitorKey(ip, day), await visitorKey(`v:${visitor}`, day)];
+    const started = await Promise.all(keys.map((key) => storedNeurons(env, key)));
+    if (started.some((value) => value !== null && value >= CONVERSATION_LIMIT)) {
+      logChat("conversation-cap", { used: Math.max(...started.map((value) => value ?? 0)) });
+      return replyResponse(capReply(parsed), "script", count, secure, null, visitor);
     }
-    const recorded = await rememberNeurons(env, key, started, 1);
-    if (!recorded) return replyResponse(scriptedReply(parsed), "script", count, secure, null);
+    if (started.some((value) => value === null)) {
+      return replyResponse(scriptedReply(parsed), "script", count, secure, null, visitor);
+    }
+    for (let index = 0; index < keys.length; index += 1) {
+      const recorded = await rememberNeurons(env, keys[index] ?? "", started[index] ?? 0, 1);
+      if (!recorded) return replyResponse(scriptedReply(parsed), "script", count, secure, null, visitor);
+    }
     conversation = newConversationId();
   }
 
   if (count > MESSAGE_LIMIT) {
-    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+    return replyResponse(limitReply(parsed), "script", count, secure, conversation, visitor);
   }
 
-  if (!request.headers.get("cf-connecting-ip")?.trim()) {
+  if (!ip) {
     logChat("visitor-ip", { missing: true });
-    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation, visitor);
   }
 
   const key = `neurons:${day}`;
   const used = await storedNeurons(env, key);
   if (used === null || used >= NEURON_STOP_BEFORE || used + NEURON_RESERVE >= NEURON_LIMIT) {
     if (used !== null) logChat("neuron-cap", { used });
-    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation, visitor);
   }
   const reserved = await rememberNeurons(env, key, used, NEURON_RESERVE);
-  if (!reserved) return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+  if (!reserved) return replyResponse(scriptedReply(parsed), "script", count, secure, conversation, visitor);
   const model = await modelReply(env, parsed, options.timeoutMs ?? MODEL_TIMEOUT_MS, key, used);
-  if (!model) return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
-  return replyResponse(model.text, "model", count, secure, conversation);
+  if (!model) return replyResponse(scriptedReply(parsed), "script", count, secure, conversation, visitor);
+  return replyResponse(model.text, "model", count, secure, conversation, visitor);
 }
 
 const worker = {

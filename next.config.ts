@@ -32,7 +32,15 @@ if (nextCliBuild) {
         env: { ...process.env, WRANGLER_CF_OUTPUT: "skip" },
       },
     );
-    if ((result.status ?? 1) !== 0) process.exitCode = result.status ?? 1;
+    if ((result.status ?? 1) !== 0) {
+      process.exitCode = result.status ?? 1;
+      return;
+    }
+    const stamp = spawnSync(process.execPath, [join(process.cwd(), "scripts/stamp-preview-build.mjs")], {
+      stdio: "inherit",
+      env: process.env,
+    });
+    if ((stamp.status ?? 1) !== 0) process.exitCode = stamp.status ?? 1;
   });
 }
 

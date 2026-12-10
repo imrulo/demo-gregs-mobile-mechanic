@@ -134,8 +134,21 @@ test("a conversation allows 20 visitor messages and the next one stays on the sc
   const limitedBody = await limited.json();
   assert.equal(limited.status, 200);
   assert.equal(limited.headers.get("x-demo-source"), "script");
-  assert.match(limitedBody.reply, /What phone number should Greg call\?/);
-  assert.doesNotMatch(limitedBody.reply, /What is your name\?|stops after|15/);
+  assert.match(limitedBody.reply, /That's all this demo can take\. Call Greg at \(713\) 321-8218\./);
+  assert.doesNotMatch(limitedBody.reply, /real system|What is your name\?/);
+  for (const extra of [22, 23]) {
+    const history = [];
+    for (let index = 0; index < extra - 1; index += 1) {
+      history.push({ role: "user", content: `Hello ${index}` }, { role: "assistant", content: "What is your name?" });
+    }
+    history.push({ role: "user", content: "Hello again" });
+    const later = await post({ messages: history }, env, { headers: { cookie: "gmm_n=20; gmm_c=abcdef0123456789" } });
+    const laterBody = await later.json();
+    assert.equal(later.status, 200);
+    assert.notEqual(laterBody.reply, "");
+    assert.match(laterBody.reply, /\(713\) 321-8218/);
+    assert.doesNotMatch(laterBody.reply, /real system/);
+  }
   assert.equal(calls, 1);
 });
 
@@ -150,11 +163,14 @@ test("the sixth conversation from one address skips the model and the stored key
     assert.equal(allowed.headers.get("x-demo-source"), "model");
   }
   const blocked = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env, { headers });
+  const blockedBody = await blocked.json();
   assert.equal(blocked.headers.get("x-demo-source"), "script");
+  assert.match(blockedBody.reply, /5 conversations a day/);
+  assert.match(blockedBody.reply, /\(713\) 321-8218/);
   assert.equal(calls, CONVERSATION_LIMIT);
   const keys = [...usage.store.keys()];
   assert.equal(keys.some((key) => key.includes("198.51.100.20")), false);
-  assert.equal(keys.filter((key) => key.startsWith("conv:2026-12-10:")).length, 1);
+  assert.ok(keys.some((key) => key.startsWith("conv:2026-12-10:")));
   const missing = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env, { ip: false });
   assert.equal(missing.headers.get("x-demo-source"), "script");
   assert.equal(calls, CONVERSATION_LIMIT);
@@ -191,6 +207,72 @@ test("a model failure is logged without the visitor text", async () => {
   } finally {
     console.error = original;
   }
+});
+
+test("a name, car, neighborhood and problem are kept, and urgency is answered first", async () => {
+  const mike = scriptedReply([
+    { role: "user", content: "Hi, I'm Mike. My 2014 Honda Accord is overheating, I'm in the Heights, Houston." },
+  ]);
+  assert.match(mike, /What phone number should Greg call\?/);
+  assert.doesNotMatch(mike, /year, make|Where is the vehicle/);
+  const afterPhone = scriptedReply([
+    { role: "user", content: "Hi, I'm Mike. My 2014 Honda Accord is overheating, I'm in the Heights, Houston." },
+    { role: "assistant", content: "What phone number should Greg call?" },
+    { role: "user", content: "My phone is 713-555-0142" },
+  ]);
+  assert.match(afterPhone, /real system/);
+  assert.doesNotMatch(afterPhone, /year, make/);
+  const spanish = scriptedReply([
+    { role: "user", content: "Hola, mi Toyota Corolla 2012 no arranca, estoy en Pasadena" },
+    { role: "assistant", content: "¿Cómo te llamas?" },
+    { role: "user", content: "Soy Ana" },
+    { role: "assistant", content: "¿Cuál es tu teléfono?" },
+    { role: "user", content: "713-555-0199" },
+  ]);
+  assert.match(spanish, /real system/);
+  assert.doesNotMatch(spanish, /año, la marca|dónde está/i);
+  const urgent = scriptedReply([
+    { role: "user", content: "The brakes are grinding." },
+    { role: "assistant", content: "What is your name?" },
+    { role: "user", content: "Can you come today?" },
+  ]);
+  assert.match(urgent, /^Greg confirms same-day availability by phone at \(713\) 321-8218\./);
+  assert.match(urgent, /What is your name\?/);
+
+  resetChatState();
+  const env = {
+    AI: { run: async () => ({ response: "My name is the demo assistant, and I'll be happy to help you with that. What is the year, make, and model of your vehicle?" }) },
+    USAGE: kv(0),
+  };
+  const response = await post({
+    messages: [{ role: "user", content: "Hi, I'm Mike. My 2014 Honda Accord is overheating, I'm in the Heights, Houston." }],
+  }, env);
+  const body = await response.json();
+  assert.equal(response.headers.get("x-demo-source"), "script");
+  assert.match(body.reply, /What phone number should Greg call\?/);
+  assert.doesNotMatch(body.reply, /demo assistant|year, make/);
+});
+
+test("the same visitor cookie caps the sixth conversation", async () => {
+  resetChatState();
+  let calls = 0;
+  const env = { AI: { run: async () => { calls += 1; return { response: "What is your name?" }; } }, USAGE: kv(0) };
+  let visitor = "";
+  for (let index = 0; index < CONVERSATION_LIMIT; index += 1) {
+    const headers = { "cf-connecting-ip": `203.0.113.${index + 1}` };
+    if (visitor) headers.cookie = `gmm_v=${visitor}`;
+    const allowed = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env, { headers });
+    assert.equal(allowed.headers.get("x-demo-source"), "model");
+    visitor = allowed.headers.getSetCookie().find((cookie) => cookie.startsWith("gmm_v="))?.match(/gmm_v=([a-f0-9]{16})/)?.[1] ?? visitor;
+  }
+  const blocked = await post({ messages: [{ role: "user", content: "Hola" }] }, env, {
+    headers: { "cf-connecting-ip": "203.0.113.50", cookie: `gmm_v=${visitor}` },
+  });
+  const body = await blocked.json();
+  assert.equal(blocked.status, 200);
+  assert.match(body.reply, /5 conversaciones al día/);
+  assert.match(body.reply, /\(713\) 321-8218/);
+  assert.equal(calls, CONVERSATION_LIMIT);
 });
 
 test("the script remembers a name, vehicle, place and problem given out of order", () => {

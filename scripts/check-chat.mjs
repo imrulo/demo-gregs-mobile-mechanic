@@ -61,8 +61,10 @@ try {
       assert.equal(loaded, true, "widget.js is requested after the load event");
       assert.equal(request.resourceType(), "script");
       const note = page.locator("#demo-chat-note");
-      await note.waitFor();
+      await note.waitFor({ state: "attached" });
       assert.equal((await note.innerText()).replace(/\s+/g, " ").trim(), notice);
+      const noteBox = await note.boundingBox();
+      assert.equal(noteBox, null);
       const open = page.getByRole("button", { name: "Ask about a visit" });
       await open.click();
       const dialog = page.getByRole("dialog");
