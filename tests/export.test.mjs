@@ -69,7 +69,7 @@ test("rendered business details, credentials, hours, payments and every call mat
   for (const value of [
     confirmed.name.value, phone.display, ...Object.values(address),
     hours.days, hours.opens, hours.closes, owner.certification, owner.degree,
-    ...confirmed.payments.value, confirmed.ratingLabel.value,
+    ...confirmed.payments.value,
   ]) assertIncludes(body, value);
   assertIncludes(body, owner.experience);
   const hrefs = all(home, "a").map(el => attr(el, "href") ?? "");
@@ -86,6 +86,9 @@ test("rendered business details, credentials, hours, payments and every call mat
     ...unverified.directoryWriteupClaims.value,
   ]) assert.ok(!norm(body).includes(norm(String(value))), `Published unverified claim: ${value}`);
   assert.doesNotMatch(body, /\b\d[\d,]*\s+(?:google\s+)?reviews\b|\[verificar\]/i);
+  assert.equal(body.includes("4.9"), false);
+  assert.equal(body.includes("MechanicRank"), false);
+  assert.equal(body.includes("mechanicrank.com"), false);
 });
 
 test("the service index has one real entry per confirmed service, no extras or missing labels", () => {
@@ -100,6 +103,7 @@ test("the hero, service index and three visit steps have local, dimensioned phot
   assert.ok(picture, "missing art-directed hero");
   const [hero] = all(picture, "img");
   assert.equal(attr(hero, "fetchpriority"), "high");
+  assert.match(attr(hero, "src") ?? "", /hero-640\.webp$/);
   const sources = all(picture, "source");
   assert.ok(sources.length > 0, "missing a narrow hero crop");
   for (const source of sources) {
@@ -130,11 +134,13 @@ test("review text, attribution, citation and date come from the same confirmed r
   const figures = all(home, "figure").filter(el => all(el, "blockquote").length);
   assert.equal(figures.length, confirmed.reviews.length);
   for (const review of confirmed.reviews) {
-    const figure = figures.find(el => norm(text(all(el, "figcaption")[0])).includes(norm(review.value.attribution)));
-    assert.ok(figure, `Missing review from ${review.value.attribution}`);
+    const first = review.value.attribution.split(/\s+/)[0] ?? "";
+    const figure = figures.find(el => norm(text(all(el, "figcaption")[0])).includes(norm(first)));
+    assert.ok(figure, `Missing review from ${first}`);
     const quote = text(all(figure, "blockquote")[0]).trim().replace(/^[“"]|[”"]$/g, "");
     assert.equal(norm(quote), norm(review.value.quote));
-    assert.ok(all(figure, "a").some(el => attr(el, "href") === review.url));
+    assert.equal(all(figure, "a").length, 0);
+    assert.doesNotMatch(text(figure), /MechanicRank|mechanicrank/i);
     assert.ok(all(figure, "time").some(el => attr(el, "datetime") === review.date));
   }
 });
@@ -164,7 +170,8 @@ test("the Cloudflare build output is the static export plus the chat worker", as
   assert.doesNotMatch(bundle, /EPA certification|over 30 years|after-hours surcharge/);
   const page = await readFile(".cloudflare/output/v1/workers/default/assets/index.html", "utf8");
   assert.match(page, /This is a demo built by rulo\.digital/);
-  await readFile(".cloudflare/output/v1/workers/default/assets/chat/widget.js");
+  const widget = await readFile(".cloudflare/output/v1/workers/default/assets/chat/widget.js", "utf8");
+  assert.match(widget, /"tel:" \+ tel/);
 });
 
 test("the chat notice is visible, the widget script is not preloaded, and the footer credits rulo.digital", () => {
@@ -178,7 +185,7 @@ test("the chat notice is visible, the widget script is not preloaded, and the fo
   const hrefs = all(home, "a").map(el => attr(el, "href"));
   assert.ok(hrefs.includes("https://rulo.digital"));
   assert.ok(hrefs.includes("https://wa.me/381631446514"));
-  assert.ok(hrefs.includes("https://mechanicrank.com/m/gregs-mobile-mechanic/"));
+  assert.equal(hrefs.includes("https://mechanicrank.com/m/gregs-mobile-mechanic/"), false);
   assert.equal(hrefs.some(href => href?.includes("gregs.demo.rulo.digital")), false);
 });
 

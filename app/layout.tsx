@@ -25,17 +25,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <link
           rel="preload"
-          href="/fonts/archivo-latin-700.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/fonts/source-sans-3-latin-400.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
+          href="/photos/hero-640.webp"
+          as="image"
+          type="image/webp"
+          media="(max-width: 640px)"
+          fetchPriority="high"
         />
       </head>
       <body>{children}</body>

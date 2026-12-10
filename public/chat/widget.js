@@ -5,6 +5,7 @@
   opener.setAttribute("data-ready", "true");
 
   var phone = opener.getAttribute("data-chat-phone") || "";
+  var tel = opener.getAttribute("data-chat-tel") || "";
   var notice = source.textContent.trim();
   var messages = [];
   var launcher = opener.closest(".demo-chat");
@@ -69,10 +70,34 @@
     field.focus();
   }
 
+  function userCount() {
+    return messages.filter(function (message) { return message.role === "user"; }).length;
+  }
+
+  function lockChat() {
+    field.disabled = true;
+    field.required = false;
+    send.disabled = true;
+    if (panel.querySelector("[data-chat-call]")) return;
+    var call = document.createElement("a");
+    call.href = tel.slice(0, 4) === "tel:" ? tel : "tel:" + tel;
+    call.className = "button button-call";
+    call.setAttribute("data-chat-call", "");
+    call.textContent = "Call " + phone;
+    form.append(call);
+  }
+
   function closePanel() {
     panel.hidden = true;
     opener.setAttribute("aria-expanded", "false");
     if (launcher) launcher.hidden = false;
+    messages = [];
+    log.replaceChildren();
+    field.disabled = false;
+    field.required = true;
+    send.disabled = false;
+    var call = panel.querySelector("[data-chat-call]");
+    if (call) call.remove();
     opener.focus();
   }
 
@@ -120,6 +145,10 @@
       messages.push({ role: "assistant", content: reply });
       addLine(reply);
     }).then(function () {
+      if (userCount() > 20) {
+        lockChat();
+        return;
+      }
       send.disabled = false;
       field.focus();
     });

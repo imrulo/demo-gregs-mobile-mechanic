@@ -20,6 +20,7 @@ export function ChatLauncher() {
         aria-haspopup="dialog"
         data-chat-open
         data-chat-phone={site.phone.display}
+        data-chat-tel={site.phone.tel}
       >
         Ask about a visit
       </button>

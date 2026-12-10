@@ -8,9 +8,9 @@ export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-heading">
       <picture className="hero-visual">
-        <source media="(max-width: 640px)" srcSet="/photos/hero-640.webp" />
-        <source media="(max-width: 1280px)" srcSet="/photos/hero-1280.webp" />
-        <Image src="/photos/hero-1920.webp" alt="" width={1920} height={1080} fetchPriority="high" loading="eager" />
+        <source media="(min-width: 1281px)" srcSet="/photos/hero-1920.webp" />
+        <source media="(min-width: 641px)" srcSet="/photos/hero-1280.webp" />
+        <Image src="/photos/hero-640.webp" alt="" width={640} height={360} fetchPriority="high" loading="eager" />
       </picture>
       <div className="wrap hero-grid">
         <div className="hero-copy">

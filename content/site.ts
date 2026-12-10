@@ -19,7 +19,6 @@ export const site = {
   hours,
   address,
   serviceArea: confirmed.serviceArea.value,
-  ratingLabel: confirmed.ratingLabel.value,
   owner: {
     experience: owner.experience,
     degree: owner.degree,
@@ -29,11 +28,9 @@ export const site = {
   services: confirmed.services.value,
   payments: confirmed.payments.value,
   reviews: confirmed.reviews.map((review) => ({
-    attribution: review.value.attribution,
-    origin: review.value.origin,
+    name: review.value.attribution.split(/\s+/)[0] ?? review.value.attribution,
     quote: review.value.quote,
     date: review.date,
-    url: review.url,
   })),
 } as const;
 

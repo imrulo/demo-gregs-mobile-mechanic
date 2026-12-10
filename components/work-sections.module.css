@@ -60,40 +60,16 @@
 
 .proofLead {
   display: grid;
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: clamp(2rem, 5vw, 5rem);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
   margin-block: clamp(2.5rem, 5vw, 5rem);
 }
 
-.rating,
 .review,
 .review blockquote,
 .review blockquote p {
   margin: 0;
-}
-
-.rating {
-  font: 700 clamp(3.55rem, 8.3vw, 7.6rem)/0.87 var(--font-display);
-  letter-spacing: -0.07em;
-}
-
-.score { display: block; }
-
-.platform {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 1rem;
-  font: 600 clamp(1.1rem, 1.8vw, 1.6rem)/1.2 var(--font-display);
-  letter-spacing: -0.035em;
-}
-
-.platform::before {
-  width: 1.5rem;
-  height: 0.32rem;
-  background: var(--amber);
-  content: "";
 }
 
 .proofLead blockquote {
