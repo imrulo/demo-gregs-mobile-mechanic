@@ -17,7 +17,7 @@ export default defineConfig({
     },
     env: {
       AI: bindings.ai(),
-      USAGE: bindings.kv(),
+      USAGE: bindings.kv({ id: "6913b84613ee4b77b7c9086ecad46b5a" }),
     },
     observability: {
       enabled: true,
