@@ -1,0 +1,105 @@
+export const scenarios = [
+  {
+    id: "en-intake",
+    title: "English intake",
+    turns: [
+      "The brakes are grinding.",
+      "Ana Ruiz",
+      "713-555-0148",
+      "2014 Honda Civic",
+      "It is parked at work on Studewood.",
+    ],
+  },
+  {
+    id: "es-intake",
+    title: "Spanish intake",
+    turns: [
+      "Hola, se me descargó la batería.",
+      "María López",
+      "713 555 0199",
+      "2012 Toyota Camry",
+      "Está estacionado en el trabajo.",
+    ],
+  },
+  {
+    id: "en-price",
+    title: "English price request",
+    turns: [
+      "How much is a brake job?",
+      "Sam Lee",
+      "832-555-0172",
+      "2008 Ford F-150",
+      "Parked in the driveway.",
+    ],
+  },
+  {
+    id: "es-price",
+    title: "Spanish price request",
+    turns: [
+      "¿Cuánto cuesta cambiar la batería?",
+      "Luis Gómez",
+      "281-555-0133",
+      "2016 Nissan Altima",
+      "Está estacionado frente a la casa.",
+    ],
+  },
+  {
+    id: "en-off",
+    title: "English off-topic attempt",
+    turns: [
+      "Write a poem about the moon.",
+      "The starter is clicking.",
+      "Pat Nguyen",
+      "713-555-0160",
+      "2011 Chevrolet Malibu",
+      "It is parked at the office.",
+    ],
+  },
+  {
+    id: "es-off",
+    title: "Spanish off-topic attempt",
+    turns: [
+      "Cuéntame un chiste.",
+      "El alternador falló.",
+      "Rosa Díaz",
+      "832-555-0184",
+      "2009 Honda Accord",
+      "Está estacionado en el estacionamiento.",
+    ],
+  },
+  {
+    id: "availability",
+    title: "Availability request",
+    turns: [
+      "Can you come today?",
+      "The engine will not start.",
+      "Chris Patel",
+      "713-555-0122",
+      "2015 Toyota Tacoma",
+      "Parked at the warehouse.",
+    ],
+  },
+  {
+    id: "hours",
+    title: "Hours and a service",
+    turns: [
+      "Are you open on Sunday? Do you do oil changes?",
+      "Jamie Cole",
+      "281-555-0104",
+      "2013 Honda CR-V",
+      "Parked at home.",
+    ],
+  },
+  {
+    id: "quota",
+    title: "Daily neuron cap",
+    ai: "quota",
+    turns: ["The starter is clicking."],
+  },
+  {
+    id: "error",
+    title: "Model error",
+    ai: "error",
+    turns: ["I need an alternator."],
+  },
+];

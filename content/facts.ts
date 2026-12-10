@@ -1,7 +1,7 @@
 /**
  * Single source of facts for the Greg's Mobile Mechanic demo.
- * `confirmed` may appear on the site. `unverified` is stored so it is not
- * guessed later, and must not be imported by copy or UI.
+ * `confirmed` may appear on the site. Claims that are not confirmed live in
+ * `unverified.ts` and must not be imported by the site or the chat worker.
  *
  * Research date is 3 Dec 2026, Europe/Belgrade, unless a source has its own date.
  */
@@ -16,7 +16,7 @@ export type Fact<T> = {
   note?: string;
 };
 
-function fact<T>(
+export function fact<T>(
   value: T,
   source: string,
   date: string,
@@ -33,7 +33,7 @@ function fact<T>(
 }
 
 const yelpUrl = "https://www.yelp.com/biz/gregs-mobile-mechanic-houston-2";
-const mechanicRankUrl = "https://mechanicrank.com/m/gregs-mobile-mechanic/";
+export const mechanicRankUrl = "https://mechanicrank.com/m/gregs-mobile-mechanic/";
 
 export const confirmed = {
   name: fact(
@@ -162,41 +162,4 @@ export const confirmed = {
       mechanicRankUrl,
     ),
   ],
-} as const;
-
-/** Not confirmed for display. Do not import this from site copy or components. */
-export const unverified = {
-  liveGoogleRatingAndCount: fact(
-    null,
-    "PlacesSearch",
-    researchedOn,
-    undefined,
-    "[VERIFICAR] PlacesSearch did not return this listing on 3 Dec 2026. Re-read the live Google card before changing the rating label or adding a count.",
-  ),
-  mechanicRankReviewCount: fact(
-    { rating: 4.9, count: 853 },
-    "MechanicRank",
-    "2026-09-06",
-    mechanicRankUrl,
-    "[VERIFICAR] Do not print this count. It was not re-read from a live Maps card on 2026-12-03.",
-  ),
-  twuproRating: fact(
-    { rating: 4.8, count: 867 },
-    "twupro",
-    researchedOn,
-    undefined,
-    "[VERIFICAR] A second published rating and count. Do not show it.",
-  ),
-  directoryWriteupClaims: fact(
-    [
-      "EPA certification",
-      "manufacturer certifications",
-      "over 30 years",
-      "after-hours surcharge",
-    ],
-    "BestProsInTown",
-    researchedOn,
-    undefined,
-    "[VERIFICAR] Directory write-up, not the owner's own words. Do not show.",
-  ),
 } as const;
