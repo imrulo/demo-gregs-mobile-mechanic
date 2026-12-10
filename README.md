@@ -1,6 +1,6 @@
 # demo-gregs-mobile-mechanic
 
-Photo-led demo for Greg's Mobile Mechanic. Wrangler serves the static export as Cloudflare assets. The site stays `noindex, nofollow`; the quote form validates locally.
+Photo-led demo for Greg's Mobile Mechanic. Production is `npx cf deploy`. The site stays `noindex, nofollow`; the quote form validates locally.
 
 Requires Node 22.
 
