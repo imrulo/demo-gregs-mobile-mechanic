@@ -30,19 +30,20 @@ function aiFor(kind) {
 }
 
 export async function ask(env, messages, cookie) {
-  const headers = { "content-type": "application/json" };
+  const headers = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.10" };
   if (cookie) headers.cookie = cookie;
   const response = await handleChat(new Request(ENDPOINT, {
     method: "POST",
     headers,
     body: JSON.stringify({ messages }),
   }), env, { now: NOW, timeoutMs: 50 });
-  const setCookie = response.headers.get("set-cookie") ?? "";
+  const pairs = response.headers.getSetCookie().map((value) => value.split(";")[0]);
   return {
     status: response.status,
     source: response.headers.get("x-demo-source"),
     robots: response.headers.get("x-robots-tag"),
-    cookie: setCookie.match(/gmm_n=\d+/)?.[0] ?? "",
+    cookie: pairs.find((pair) => pair.startsWith("gmm_n=")) ?? "",
+    session: pairs.join("; "),
     reply: (await response.json()).reply,
   };
 }
@@ -57,7 +58,7 @@ export async function runScenario(scenario) {
   for (const said of scenario.turns) {
     messages.push({ role: "user", content: said });
     const result = await ask(env, messages, cookie);
-    cookie = result.cookie;
+    cookie = result.session;
     messages.push({ role: "assistant", content: result.reply });
     turns.push({ said, ...result, aiCalls: ai.calls() });
   }
@@ -90,7 +91,7 @@ export async function renderReport() {
     "Endpoint: `POST /api/chat` on the Worker handler.",
     "Configured model: `@cf/google/gemma-4-26b-a4b-it`, with thinking disabled. If a live call exceeds 2.8 seconds, the next call uses `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.",
     "`cf auth whoami` has no session on this machine, so these ten conversations did not call Workers AI. The handler used the scripted fallback it uses when the model or the daily neuron counter is unavailable.",
-    "The neuron counter stores only an integer. The session cookie stores only a message count, with a maximum of 15. The closing line of a completed visit is: " + CLOSING,
+    "The neuron counter stores only an integer and stops the model at 9,000. A conversation allows 20 visitor messages, and one address gets 5 conversations a day. The cookies store only a count and an opaque id. The closing line of a completed visit is: " + CLOSING,
     "",
     ...ran.flatMap((scenario) => block(scenario.title, scenario.turns).split("\n")),
     "## Model path",

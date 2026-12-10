@@ -1,9 +1,11 @@
 import { business } from "./business.ts";
 
 export const CLOSING = "In the real system, Greg would get this by text right away.";
-export const MESSAGE_LIMIT = 15;
+export const MESSAGE_LIMIT = 20;
+export const CONVERSATION_LIMIT = 5;
 export const NEURON_LIMIT = 10_000;
-export const NEURON_STOP_BEFORE = 9_900;
+export const NEURON_STOP_BEFORE = 9_000;
+export const NEURON_RESERVE = 250;
 export const PRIMARY_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const FAST_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const MODEL_TIMEOUT_MS = 2_800;
@@ -170,13 +172,8 @@ function askedBeforeLastUser(messages: ChatMessage[]): Step | null {
   return messages.at(-1)?.role === "user" ? pending : null;
 }
 
-export function scriptedReply(messages: ChatMessage[], reason?: "limit"): string {
+export function scriptedReply(messages: ChatMessage[]): string {
   const lang = language(messages);
-  if (reason === "limit") {
-    return lang === "es"
-      ? `Esta demostración se detiene a los 15 mensajes. Llama al ${business.phone}.`
-      : `This demo stops after ${MESSAGE_LIMIT} messages. Call ${business.phone}.`;
-  }
   const last = [...messages].reverse().find((message) => message.role === "user");
   const done = filledSlots(messages);
   const next = STEPS.find((step) => !done.has(step));
