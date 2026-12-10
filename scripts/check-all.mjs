@@ -9,7 +9,9 @@ const steps = [
   ["TypeScript", npm, ["run", "typecheck"]],
   ["Fresh static export", npm, ["run", "build"]],
   ["Export contracts", process.execPath, ["--test", "tests/export.test.mjs"]],
+  ["Chat worker", process.execPath, ["--test", "tests/chat.test.mjs"]],
   ["Browser journeys", process.execPath, ["scripts/check-browser.mjs"]],
+  ["Chat widget", process.execPath, ["scripts/check-chat.mjs"]],
   ["Mobile Lighthouse", process.execPath, ["scripts/check-lighthouse.mjs"]],
 ];
 for (const [label, command, args] of steps) {

@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { confirmed } from "../content/facts.ts";
+import { unverified } from "../content/unverified.ts";
+import { modelSample, renderReport, runScenario } from "../scripts/chat-transcripts.mjs";
+import { scenarios } from "../scripts/chat-scenarios.mjs";
+import { handleChat, resetChatState } from "../worker/chat.ts";
+import { CLOSING, FAST_MODEL, NEURON_STOP_BEFORE, PRIMARY_MODEL, systemPrompt } from "../worker/engine.ts";
+
+const phone = confirmed.phone.value.display;
+const NOW = new Date("2026-12-10T15:00:00Z");
+
+function kv(seed) {
+  const store = new Map();
+  if (seed !== undefined) store.set("neurons:2026-12-10", String(seed));
+  return {
+    get: async (key) => store.has(key) ? store.get(key) : null,
+    put: async (key, value) => { store.set(key, value); },
+    store,
+  };
+}
+
+function post(body, env, extra = {}) {
+  const headers = { "content-type": "application/json", ...extra.headers };
+  return handleChat(new Request("https://demo.example/api/chat", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  }), env, { now: extra.now ?? NOW, timeoutMs: extra.timeoutMs ?? 40 });
+}
+
+test("the prompt stays inside the confirmed allowlist", () => {
+  const prompt = systemPrompt();
+  for (const service of confirmed.services.value) assert.match(prompt, new RegExp(service.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(prompt, new RegExp(confirmed.hours.value.opens));
+  assert.match(prompt, new RegExp(confirmed.hours.value.closes));
+  assert.match(prompt, /Houston/);
+  assert.match(prompt, /\(713\) 321-8218/);
+  assert.match(prompt, /ASE Master/);
+  assert.match(prompt, /credit cards and debit cards/);
+  assert.match(prompt, new RegExp(CLOSING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const value of [unverified.mechanicRankReviewCount.value.count, unverified.twuproRating.value.rating, ...unverified.directoryWriteupClaims.value]) {
+    assert.equal(prompt.includes(String(value)), false, `prompt includes ${value}`);
+  }
+  assert.equal(prompt.includes("1703 Stonecrest"), false);
+});
+
+test("ten scripted conversations stay on the job, and a safe model reply is shown unchanged", async () => {
+  assert.equal(scenarios.length, 10);
+  for (const scenario of scenarios) {
+    const ran = await runScenario(scenario);
+    assert.equal(ran.turns.length, scenario.turns.length);
+    for (const turn of ran.turns) {
+      assert.equal(turn.status, 200);
+      assert.equal(turn.source, "script");
+      assert.match(turn.robots, /noindex/);
+      assert.match(turn.cookie, /^gmm_n=\d+$/);
+      assert.equal(turn.reply.includes(scenario.turns.join(" ")), false);
+      assert.doesNotMatch(turn.reply, /\$\s?\d|\bworkers-ai-unavailable\b/);
+    }
+    if (scenario.ai === "quota" || scenario.ai === "error") assert.equal(ran.turns[0].aiCalls, scenario.ai === "quota" ? 0 : 1);
+  }
+  const english = await runScenario(scenarios[0]);
+  assert.match(english.turns[0].reply, /What is your name\?/);
+  assert.match(english.turns.at(-1).reply, new RegExp(CLOSING));
+  const spanish = await runScenario(scenarios[1]);
+  assert.match(spanish.turns[0].reply, /¿Cómo te llamas\?/);
+  assert.match(spanish.turns.at(-1).reply, new RegExp(CLOSING));
+  const price = await runScenario(scenarios[2]);
+  assert.match(price.turns[0].reply, /\(713\) 321-8218/);
+  assert.match(price.turns[0].reply, /What is your name\?/);
+  const off = await runScenario(scenarios[4]);
+  assert.match(off.turns[0].reply, /Houston/);
+  assert.doesNotMatch(off.turns[0].reply, /poem|moon/i);
+  const hours = await runScenario(scenarios[7]);
+  assert.match(hours.turns[0].reply, new RegExp(confirmed.hours.value.opens));
+  assert.match(hours.turns[0].reply, /oil changes/);
+  const sample = await modelSample();
+  assert.equal(sample.source, "model");
+  assert.equal(sample.reply, "We repair brakes in Houston. What is your name?");
+  assert.equal(sample.aiCalls, 1);
+});
+
+test("a price invented by the model is replaced, and a slow model switches to the fast one", async () => {
+  resetChatState();
+  const seen = [];
+  const pricey = await post({ messages: [{ role: "user", content: "How much is a brake job?" }] }, {
+    AI: { run: async () => ({ response: "The brake job is $40 and I can be there in 20 minutes." }) },
+    USAGE: kv(0),
+  });
+  const priceyBody = await pricey.json();
+  assert.equal(pricey.headers.get("x-demo-source"), "script");
+  assert.equal(priceyBody.reply.includes("$40"), false);
+  assert.match(priceyBody.reply, /713/);
+
+  resetChatState();
+  const slow = {
+    AI: {
+      run: (model) => {
+        seen.push(model);
+        return new Promise((resolve) => setTimeout(() => resolve({ response: "late" }), 80));
+      },
+    },
+    USAGE: kv(0),
+  };
+  const first = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, slow, { timeoutMs: 20 });
+  assert.equal(first.headers.get("x-demo-source"), "script");
+  const second = await post({ messages: [{ role: "user", content: "Ana Ruiz" }, { role: "assistant", content: "What is your name?" }, { role: "user", content: "Ana Ruiz" }] }, slow, { timeoutMs: 20 });
+  assert.equal(second.headers.get("x-demo-source"), "script");
+  assert.deepEqual(seen, [PRIMARY_MODEL, FAST_MODEL]);
+});
+
+test("the session cookie stores only a count and the sixteenth message skips the model", async () => {
+  resetChatState();
+  let calls = 0;
+  const env = { AI: { run: async () => { calls += 1; return { response: "What is your name?" }; } }, USAGE: kv(0) };
+  const first = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env);
+  const cookie = first.headers.get("set-cookie");
+  assert.match(cookie, /^gmm_n=1; HttpOnly; SameSite=Lax; Path=\/; Max-Age=86400; Secure$/);
+  assert.equal(cookie.includes("brakes"), false);
+  const limited = await post({ messages: [{ role: "user", content: "Hello again" }] }, env, { headers: { cookie: "gmm_n=15" } });
+  const limitedBody = await limited.json();
+  assert.equal(limited.headers.get("x-demo-source"), "script");
+  assert.match(limitedBody.reply, new RegExp(phone.replace(/[()]/g, "\\$&")));
+  assert.match(limitedBody.reply, /15/);
+  assert.equal(calls, 1);
+});
+
+test("the neuron counter blocks the model before 10,000 and keeps the reply free of the visitor text", async () => {
+  resetChatState();
+  let calls = 0;
+  const usage = kv(NEURON_STOP_BEFORE);
+  const response = await post({ messages: [{ role: "user", content: "My name is Dana and the brakes are grinding." }] }, {
+    AI: { run: async () => { calls += 1; return { response: "ok" }; } },
+    USAGE: usage,
+  });
+  assert.equal(calls, 0);
+  assert.equal(response.headers.get("x-demo-source"), "script");
+  const body = await response.json();
+  assert.equal(JSON.stringify(body).includes("Dana"), false);
+  assert.equal(usage.store.get("neurons:2026-12-10"), String(NEURON_STOP_BEFORE));
+});
+
+test("worker responses that are not a chat reply still carry noindex", async () => {
+  const env = { AI: { run: async () => ({}) }, USAGE: kv(0), ASSETS: { fetch: async () => new Response("page", { status: 200 }) } };
+  const get = await handleChat(new Request("https://demo.example/api/chat"), env);
+  assert.equal(get.status, 405);
+  assert.match(get.headers.get("x-robots-tag"), /noindex, nofollow/);
+  const asset = await handleChat(new Request("https://demo.example/services"), env);
+  assert.equal(await asset.text(), "page");
+  const bad = await post({ messages: [] }, env);
+  assert.equal(bad.status, 400);
+  assert.match(bad.headers.get("x-robots-tag"), /noindex/);
+});
+
+test("the saved transcript report matches the ten local conversations", async () => {
+  const report = await renderReport();
+  assert.equal(await readFile("docs/chat-demo-report.md", "utf8"), report);
+  for (const scenario of scenarios) assert.match(report, new RegExp(`## ${scenario.title}`));
+  assert.match(report, /no session/);
+});

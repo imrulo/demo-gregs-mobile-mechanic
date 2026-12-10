@@ -11,8 +11,22 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    ".cloudflare/**",
     "next-env.d.ts",
   ]),
+  {
+    files: ["public/chat/**/*.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "script",
+      globals: {
+        document: "readonly",
+        window: "readonly",
+        fetch: "readonly",
+        Event: "readonly",
+      },
+    },
+  },
 ]);
 
 export default eslintConfig;

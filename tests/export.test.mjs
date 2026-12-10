@@ -3,7 +3,8 @@ import { before, after, test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "parse5";
-import { confirmed, unverified } from "../content/facts.ts";
+import { confirmed } from "../content/facts.ts";
+import { unverified } from "../content/unverified.ts";
 import config from "../checks.config.json" with { type: "json" };
 import { startExportServer } from "../scripts/check-server.mjs";
 
@@ -136,6 +137,38 @@ test("review text, attribution, citation and date come from the same confirmed r
     assert.ok(all(figure, "a").some(el => attr(el, "href") === review.url));
     assert.ok(all(figure, "time").some(el => attr(el, "datetime") === review.date));
   }
+});
+
+test("the Cloudflare build output is the static export plus the chat worker", async () => {
+  const worker = JSON.parse(await readFile(".cloudflare/output/v1/workers/default/worker.config.json", "utf8"));
+  assert.equal(worker.name, "demo-gregs-mobile-mechanic");
+  assert.deepEqual(worker.assets.runWorkerFirst, ["/api/chat"]);
+  assert.equal(worker.env.AI.type, "ai");
+  assert.equal(worker.env.USAGE.type, "kv");
+  assert.equal(worker.routes, undefined);
+  assert.equal(worker.domains, undefined);
+  const bundle = await readFile(".cloudflare/output/v1/workers/default/bundle/chat.js", "utf8");
+  assert.match(bundle, /@cf\/google\/gemma-4-26b-a4b-it/);
+  assert.match(bundle, /In the real system, Greg would get this by text right away\./);
+  assert.doesNotMatch(bundle, /EPA certification|over 30 years|after-hours surcharge/);
+  const page = await readFile(".cloudflare/output/v1/workers/default/assets/index.html", "utf8");
+  assert.match(page, /This is a demo built by rulo\.digital/);
+  await readFile(".cloudflare/output/v1/workers/default/assets/chat/widget.js");
+});
+
+test("the chat notice is visible, the widget script is not preloaded, and the footer credits rulo.digital", () => {
+  assert.match(body, /This is a demo built by rulo\.digital\. Your real assistant would be trained on your business and connected to your phone, texts and calendar\./);
+  const scripts = all(home, "script");
+  assert.equal(scripts.some(el => (attr(el, "src") ?? "").includes("/chat/widget.js")), false);
+  assert.equal(all(home, "link").some(el => (attr(el, "href") ?? "").includes("/chat/widget.js")), false);
+  const inline = scripts.filter(el => !attr(el, "src")).map(el => (el.childNodes ?? []).map(node => node.value ?? "").join("")).join("\n");
+  assert.match(inline, /addEventListener\("load"/);
+  assert.match(inline, /\/chat\/widget\.js/);
+  const hrefs = all(home, "a").map(el => attr(el, "href"));
+  assert.ok(hrefs.includes("https://rulo.digital"));
+  assert.ok(hrefs.includes("https://wa.me/381631446514"));
+  assert.ok(hrefs.includes("https://mechanicrank.com/m/gregs-mobile-mechanic/"));
+  assert.equal(hrefs.some(href => href?.includes("gregs.demo.rulo.digital")), false);
 });
 
 test("links on the home and 404 pages resolve, including fragment IDs on linked HTML", async () => {
