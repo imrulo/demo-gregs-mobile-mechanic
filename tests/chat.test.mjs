@@ -6,9 +6,8 @@ import { unverified } from "../content/unverified.ts";
 import { modelSample, renderReport, runScenario } from "../scripts/chat-transcripts.mjs";
 import { scenarios } from "../scripts/chat-scenarios.mjs";
 import { handleChat, resetChatState } from "../worker/chat.ts";
-import { CLOSING, FAST_MODEL, NEURON_STOP_BEFORE, PRIMARY_MODEL, scriptedReply, systemPrompt } from "../worker/engine.ts";
+import { CLOSING, CONVERSATION_LIMIT, FAST_MODEL, MESSAGE_LIMIT, NEURON_RESERVE, NEURON_STOP_BEFORE, PRIMARY_MODEL, scriptedReply, systemPrompt } from "../worker/engine.ts";
 
-const phone = confirmed.phone.value.display;
 const NOW = new Date("2026-12-10T15:00:00Z");
 
 function kv(seed) {
@@ -23,6 +22,7 @@ function kv(seed) {
 
 function post(body, env, extra = {}) {
   const headers = { "content-type": "application/json", ...extra.headers };
+  if (extra.ip !== false && !headers["cf-connecting-ip"]) headers["cf-connecting-ip"] = extra.ip ?? "203.0.113.10";
   return handleChat(new Request("https://demo.example/api/chat", {
     method: "POST",
     headers,
@@ -111,20 +111,53 @@ test("a price invented by the model is replaced, and a slow model switches to th
   assert.deepEqual(seen, [PRIMARY_MODEL, FAST_MODEL]);
 });
 
-test("the session cookie stores only a count and the sixteenth message skips the model", async () => {
+test("a conversation allows 20 visitor messages and the next one stays on the script", async () => {
   resetChatState();
   let calls = 0;
   const env = { AI: { run: async () => { calls += 1; return { response: "What is your name?" }; } }, USAGE: kv(0) };
   const first = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env);
-  const cookie = first.headers.get("set-cookie");
-  assert.match(cookie, /^gmm_n=1; HttpOnly; SameSite=Lax; Path=\/; Max-Age=86400; Secure$/);
-  assert.equal(cookie.includes("brakes"), false);
-  const limited = await post({ messages: [{ role: "user", content: "Hello again" }] }, env, { headers: { cookie: "gmm_n=15" } });
+  const cookies = first.headers.getSetCookie();
+  assert.equal(cookies.some((cookie) => cookie.startsWith("gmm_n=1;")), true);
+  assert.equal(cookies.some((cookie) => /^gmm_c=[a-f0-9]{16};/.test(cookie)), true);
+  assert.equal(cookies.join(" ").includes("brakes"), false);
+  const history = [];
+  for (let index = 0; index < MESSAGE_LIMIT; index += 1) {
+    history.push({ role: "user", content: `Hello ${index}` }, { role: "assistant", content: "What is your name?" });
+  }
+  history.push({
+    role: "user",
+    content: "My name is Dana Ruiz. 2014 Honda Civic, parked in the driveway. The brakes are grinding.",
+  });
+  const limited = await post({ messages: history }, env, {
+    headers: { cookie: "gmm_n=20; gmm_c=abcdef0123456789" },
+  });
   const limitedBody = await limited.json();
+  assert.equal(limited.status, 200);
   assert.equal(limited.headers.get("x-demo-source"), "script");
-  assert.match(limitedBody.reply, new RegExp(phone.replace(/[()]/g, "\\$&")));
-  assert.match(limitedBody.reply, /15/);
+  assert.match(limitedBody.reply, /What phone number should Greg call\?/);
+  assert.doesNotMatch(limitedBody.reply, /What is your name\?|stops after|15/);
   assert.equal(calls, 1);
+});
+
+test("the sixth conversation from one address skips the model and the stored key is not the address", async () => {
+  resetChatState();
+  let calls = 0;
+  const usage = kv(0);
+  const env = { AI: { run: async () => { calls += 1; return { response: "What is your name?" }; } }, USAGE: usage };
+  const headers = { "cf-connecting-ip": "198.51.100.20" };
+  for (let index = 0; index < CONVERSATION_LIMIT; index += 1) {
+    const allowed = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env, { headers });
+    assert.equal(allowed.headers.get("x-demo-source"), "model");
+  }
+  const blocked = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env, { headers });
+  assert.equal(blocked.headers.get("x-demo-source"), "script");
+  assert.equal(calls, CONVERSATION_LIMIT);
+  const keys = [...usage.store.keys()];
+  assert.equal(keys.some((key) => key.includes("198.51.100.20")), false);
+  assert.equal(keys.filter((key) => key.startsWith("conv:2026-12-10:")).length, 1);
+  const missing = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, env, { ip: false });
+  assert.equal(missing.headers.get("x-demo-source"), "script");
+  assert.equal(calls, CONVERSATION_LIMIT);
 });
 
 test("a fractional neuron count still calls the model and is stored as a whole number", async () => {
@@ -138,8 +171,7 @@ test("a fractional neuron count still calls the model and is stored as a whole n
   assert.equal(calls, 1);
   assert.equal(response.headers.get("x-demo-source"), "model");
   const stored = usage.store.get("neurons:2026-12-10");
-  assert.match(stored, /^\d+$/);
-  assert.ok(Number(stored) >= 4);
+  assert.equal(stored, String(4 + NEURON_RESERVE));
 });
 
 test("a model failure is logged without the visitor text", async () => {
@@ -178,8 +210,10 @@ test("the script remembers a name, vehicle, place and problem given out of order
   assert.doesNotMatch(later, /What is your name\?/);
 });
 
-test("the neuron counter blocks the model before 10,000 and keeps the reply free of the visitor text", async () => {
+test("the neuron counter blocks the model at 9,000 and keeps the reply free of the visitor text", async () => {
   resetChatState();
+  assert.equal(NEURON_STOP_BEFORE, 9_000);
+  assert.equal(NEURON_RESERVE, 250);
   let calls = 0;
   const usage = kv(NEURON_STOP_BEFORE);
   const response = await post({ messages: [{ role: "user", content: "My name is Dana and the brakes are grinding." }] }, {

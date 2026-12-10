@@ -3,7 +3,7 @@
 Endpoint: `POST /api/chat` on the Worker handler.
 Configured model: `@cf/google/gemma-4-26b-a4b-it`, with thinking disabled. If a live call exceeds 2.8 seconds, the next call uses `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 `cf auth whoami` has no session on this machine, so these ten conversations did not call Workers AI. The handler used the scripted fallback it uses when the model or the daily neuron counter is unavailable.
-The neuron counter stores only an integer. The session cookie stores only a message count, with a maximum of 15. The closing line of a completed visit is: In the real system, Greg would get this by text right away.
+The neuron counter stores only an integer and stops the model at 9,000. A conversation allows 20 visitor messages, and one address gets 5 conversations a day. The cookies store only a count and an opaque id. The closing line of a completed visit is: In the real system, Greg would get this by text right away.
 
 ## English intake
 

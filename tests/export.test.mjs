@@ -139,6 +139,11 @@ test("review text, attribution, citation and date come from the same confirmed r
   }
 });
 
+test("the usage binding reuses the existing KV namespace", async () => {
+  const source = await readFile("cloudflare.config.ts", "utf8");
+  assert.match(source, /USAGE: bindings\.kv\(\{ id: "6913b84613ee4b77b7c9086ecad46b5a" \}\)/);
+});
+
 test("wrangler.jsonc cannot publish an assets-only Worker", async () => {
   for (const name of ["wrangler.jsonc", "wrangler.json", "wrangler.toml"]) {
     await assert.rejects(access(name), { code: "ENOENT" });

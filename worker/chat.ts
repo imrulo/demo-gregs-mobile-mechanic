@@ -1,9 +1,12 @@
 import {
   acceptModelReply,
   type ChatMessage,
+  CONVERSATION_LIMIT,
   FAST_MODEL,
   MESSAGE_LIMIT,
   MODEL_TIMEOUT_MS,
+  NEURON_LIMIT,
+  NEURON_RESERVE,
   NEURON_STOP_BEFORE,
   PRIMARY_MODEL,
   scriptedReply,
@@ -38,19 +41,28 @@ export function resetChatState(): void {
 }
 
 function dayKey(now: Date): string {
-  return `neurons:${now.toISOString().slice(0, 10)}`;
+  return now.toISOString().slice(0, 10);
+}
+
+function cookiePair(cookie: string | null, name: string): string | null {
+  const match = cookie?.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
+  return match?.[1] ?? null;
 }
 
 function messageCount(cookie: string | null): number {
-  const match = cookie?.match(/(?:^|;\s*)gmm_n=(\d+)/);
-  const value = match ? Number(match[1]) : 0;
+  const value = Number(cookiePair(cookie, "gmm_n"));
   return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+function conversationId(cookie: string | null): string | null {
+  const value = cookiePair(cookie, "gmm_c");
+  return value && /^[a-f0-9]{16}$/.test(value) ? value : null;
 }
 
 function parseMessages(value: unknown): ChatMessage[] | null {
   if (!value || typeof value !== "object" || !("messages" in value)) return null;
   const messages = (value as { messages?: unknown }).messages;
-  if (!Array.isArray(messages) || messages.length === 0 || messages.length > MESSAGE_LIMIT * 2) return null;
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > (MESSAGE_LIMIT + 1) * 2) return null;
   const parsed: ChatMessage[] = [];
   for (const entry of messages) {
     if (!entry || typeof entry !== "object") return null;
@@ -65,7 +77,6 @@ function parseMessages(value: unknown): ChatMessage[] | null {
   for (let index = 1; index < parsed.length; index += 1) {
     if (parsed[index]?.role === parsed[index - 1]?.role) return null;
   }
-  if (parsed.filter((message) => message.role === "user").length > MESSAGE_LIMIT) return null;
   return parsed;
 }
 
@@ -103,11 +114,20 @@ async function readModel(result: unknown): Promise<{ text: string; neurons: numb
   return { text: textFrom(result), neurons: 0 };
 }
 
-function replyResponse(reply: string, source: "model" | "script", count: number, secure: boolean, status = 200): Response {
+function replyResponse(
+  reply: string,
+  source: "model" | "script",
+  count: number,
+  secure: boolean,
+  conversation: string | null,
+  status = 200,
+): Response {
   const headers = new Headers(ROBOTS);
   headers.set("content-type", "application/json; charset=utf-8");
   headers.set("x-demo-source", source);
-  headers.set("set-cookie", `gmm_n=${count}; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400${secure ? "; Secure" : ""}`);
+  const suffix = `; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400${secure ? "; Secure" : ""}`;
+  headers.append("set-cookie", `gmm_n=${count}${suffix}`);
+  if (conversation) headers.append("set-cookie", `gmm_c=${conversation}${suffix}`);
   return new Response(JSON.stringify({ reply }), { status, headers });
 }
 
@@ -134,11 +154,13 @@ async function storedNeurons(env: ChatEnv, key: string): Promise<number | null> 
   }
 }
 
-async function rememberNeurons(env: ChatEnv, key: string, used: number, spent: number): Promise<void> {
+async function rememberNeurons(env: ChatEnv, key: string, used: number, spent: number): Promise<boolean> {
   try {
     await env.USAGE.put(key, String(Math.ceil(used + spent)));
+    return true;
   } catch (error) {
     logChat("neuron-write", { message: error instanceof Error ? error.message : "unknown" });
+    return false;
   }
 }
 
@@ -170,7 +192,6 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
   if (!settled) {
     logChat("ai-timeout", { model, timeoutMs });
     if (activeModel === PRIMARY_MODEL) activeModel = FAST_MODEL;
-    await rememberNeurons(env, key, used, 50);
     void run.then(() => undefined, () => undefined);
     return null;
   }
@@ -180,8 +201,18 @@ async function modelReply(env: ChatEnv, messages: ChatMessage[], timeoutMs: numb
     logChat("ai-reply", { model, empty: outcome.text.trim().length === 0 });
     return null;
   }
-  await rememberNeurons(env, key, used, outcome.neurons > 0 ? outcome.neurons : 40);
+  if (outcome.neurons > 0) await rememberNeurons(env, key, used, outcome.neurons);
   return { text, neurons: outcome.neurons };
+}
+
+async function visitorKey(ip: string, day: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}\n${ip}`));
+  const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `conv:${day}:${hex.slice(0, 16)}`;
+}
+
+function newConversationId(): string {
+  return crypto.randomUUID().replaceAll("-", "").slice(0, 16);
 }
 
 export async function handleChat(request: Request, env: ChatEnv, options: ChatOptions = {}): Promise<Response> {
@@ -208,21 +239,51 @@ export async function handleChat(request: Request, env: ChatEnv, options: ChatOp
 
   const secure = url.protocol === "https:";
   const users = parsed.filter((message) => message.role === "user").length;
-  const count = Math.max(messageCount(request.headers.get("cookie")) + 1, users);
-  if (count > MESSAGE_LIMIT) {
-    return replyResponse(scriptedReply(parsed, "limit"), "script", MESSAGE_LIMIT, secure);
+  const now = options.now ?? new Date();
+  const day = dayKey(now);
+  const cookie = request.headers.get("cookie");
+  const existingId = conversationId(cookie);
+  const starting = users === 1 || !existingId;
+  let conversation: string | null = starting ? null : existingId;
+  const count = starting ? users : Math.max(messageCount(cookie) + 1, users);
+
+  if (starting) {
+    const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+    if (!ip) {
+      logChat("visitor-ip", { missing: true });
+      return replyResponse(scriptedReply(parsed), "script", count, secure, null);
+    }
+    const key = await visitorKey(ip, day);
+    const started = await storedNeurons(env, key);
+    if (started === null || started >= CONVERSATION_LIMIT) {
+      if (started !== null && started >= CONVERSATION_LIMIT) logChat("conversation-cap", { used: started });
+      return replyResponse(scriptedReply(parsed), "script", count, secure, null);
+    }
+    const recorded = await rememberNeurons(env, key, started, 1);
+    if (!recorded) return replyResponse(scriptedReply(parsed), "script", count, secure, null);
+    conversation = newConversationId();
   }
 
-  const now = options.now ?? new Date();
-  const key = dayKey(now);
-  const used = await storedNeurons(env, key);
-  if (used === null || used >= NEURON_STOP_BEFORE) {
-    if (used !== null) logChat("neuron-cap", { used });
-    return replyResponse(scriptedReply(parsed), "script", count, secure);
+  if (count > MESSAGE_LIMIT) {
+    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
   }
+
+  if (!request.headers.get("cf-connecting-ip")?.trim()) {
+    logChat("visitor-ip", { missing: true });
+    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+  }
+
+  const key = `neurons:${day}`;
+  const used = await storedNeurons(env, key);
+  if (used === null || used >= NEURON_STOP_BEFORE || used + NEURON_RESERVE >= NEURON_LIMIT) {
+    if (used !== null) logChat("neuron-cap", { used });
+    return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+  }
+  const reserved = await rememberNeurons(env, key, used, NEURON_RESERVE);
+  if (!reserved) return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
   const model = await modelReply(env, parsed, options.timeoutMs ?? MODEL_TIMEOUT_MS, key, used);
-  if (!model) return replyResponse(scriptedReply(parsed), "script", count, secure);
-  return replyResponse(model.text, "model", count, secure);
+  if (!model) return replyResponse(scriptedReply(parsed), "script", count, secure, conversation);
+  return replyResponse(model.text, "model", count, secure, conversation);
 }
 
 const worker = {
