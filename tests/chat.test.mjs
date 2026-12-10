@@ -6,7 +6,7 @@ import { unverified } from "../content/unverified.ts";
 import { modelSample, renderReport, runScenario } from "../scripts/chat-transcripts.mjs";
 import { scenarios } from "../scripts/chat-scenarios.mjs";
 import { handleChat, resetChatState } from "../worker/chat.ts";
-import { CLOSING, FAST_MODEL, NEURON_STOP_BEFORE, PRIMARY_MODEL, systemPrompt } from "../worker/engine.ts";
+import { CLOSING, FAST_MODEL, NEURON_STOP_BEFORE, PRIMARY_MODEL, scriptedReply, systemPrompt } from "../worker/engine.ts";
 
 const phone = confirmed.phone.value.display;
 const NOW = new Date("2026-12-10T15:00:00Z");
@@ -125,6 +125,57 @@ test("the session cookie stores only a count and the sixteenth message skips the
   assert.match(limitedBody.reply, new RegExp(phone.replace(/[()]/g, "\\$&")));
   assert.match(limitedBody.reply, /15/);
   assert.equal(calls, 1);
+});
+
+test("a fractional neuron count still calls the model and is stored as a whole number", async () => {
+  resetChatState();
+  let calls = 0;
+  const usage = kv("3.01");
+  const response = await post({ messages: [{ role: "user", content: "The brakes are grinding." }] }, {
+    AI: { run: async () => { calls += 1; return { response: "What is your name?" }; } },
+    USAGE: usage,
+  });
+  assert.equal(calls, 1);
+  assert.equal(response.headers.get("x-demo-source"), "model");
+  const stored = usage.store.get("neurons:2026-12-10");
+  assert.match(stored, /^\d+$/);
+  assert.ok(Number(stored) >= 4);
+});
+
+test("a model failure is logged without the visitor text", async () => {
+  resetChatState();
+  const errors = [];
+  const original = console.error;
+  console.error = (...args) => { errors.push(args.map(String).join(" ")); };
+  try {
+    const response = await post({ messages: [{ role: "user", content: "My name is Dana Ruiz." }] }, {
+      AI: { run: async () => { throw new Error("model-missing"); } },
+      USAGE: kv(0),
+    });
+    assert.equal(response.headers.get("x-demo-source"), "script");
+    const logged = errors.join("\n");
+    assert.match(logged, /model-missing/);
+    assert.equal(logged.includes("Dana"), false);
+  } finally {
+    console.error = original;
+  }
+});
+
+test("the script remembers a name, vehicle, place and problem given out of order", () => {
+  const volunteered = scriptedReply([
+    { role: "user", content: "My name is Dana Ruiz. 2014 Honda Civic, parked in the driveway. The brakes are grinding." },
+  ]);
+  assert.match(volunteered, /What phone number should Greg call\?/);
+  assert.doesNotMatch(volunteered, /What is your name\?/);
+  const later = scriptedReply([
+    { role: "user", content: "Hello" },
+    { role: "assistant", content: "Sure, tell me more." },
+    { role: "user", content: "My name is Dana Ruiz" },
+    { role: "assistant", content: "Thanks." },
+    { role: "user", content: "2014 Honda Civic, parked in the driveway. The brakes are grinding." },
+  ]);
+  assert.match(later, /What phone number should Greg call\?/);
+  assert.doesNotMatch(later, /What is your name\?/);
 });
 
 test("the neuron counter blocks the model before 10,000 and keeps the reply free of the visitor text", async () => {
